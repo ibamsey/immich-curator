@@ -5,7 +5,7 @@ description: Next.js 16 App Router with cacheComponents + partialPrefetching—S
 
 # immich-curator: Cache Components and instant navigation
 
-**When to use this skill:** Any change to `src/app/` (especially `src/app/(app)/`), server components that call Immich, `next.config.ts`, or loading/navigation UX.
+**When to use this skill:** Any change to `src/app/` (especially `src/app/curator/` and `src/app/reviewer/`), server components that call Immich, `next.config.ts`, or loading/navigation UX.
 
 **Stack:** `cacheComponents: true` and `partialPrefetching: true` in [`next.config.ts`](../../../next.config.ts). See Next.js [instant navigation](https://nextjs.org/docs/app/guides/instant-navigation) and [migrating to Cache Components](https://nextjs.org/docs/app/guides/migrating-to-cache-components).
 
@@ -24,7 +24,7 @@ Instant validation treats the **whole async page** as tied to URL data. Any `awa
 
 - Make **`page.tsx` synchronous**: only `return ( <Suspense fallback=…> <Data searchParams={searchParams} /> </Suspense> )`.
 - Put **`await loadShellContext()` inside `*-data.tsx`**, together with `await searchParams` / `await params`, after `await connection()` when needed.
-- Use a **sync `*-fallback.tsx`** that does **not** call `loadShellContext()` (placeholder header is fine; real shell shows when data resolves). See [`people/page.tsx`](../../../src/app/(app)/people/page.tsx) and [`people-data.tsx`](../../../src/app/(app)/people/people-data.tsx).
+- Use a **sync `*-fallback.tsx`** that does **not** call `loadShellContext()` (placeholder header is fine; real shell shows when data resolves). See [`people/page.tsx`](../../../src/app/curator/people/page.tsx) and [`people-data.tsx`](../../../src/app/curator/people/people-data.tsx).
 
 Pass **`searchParams` / `params` as Promise props** into the data child. Do **not** `await searchParams` in `page.tsx`.
 
@@ -39,7 +39,7 @@ Pass **`searchParams` / `params` as Promise props** into the data child. Do **no
 
 ## `instant` segment config
 
-- [`src/app/(app)/layout.tsx`](../../../src/app/(app)/layout.tsx) may use `export const instant = false` to allow blocking at the group when needed.
+- [`src/app/curator/layout.tsx`](../../../src/app/curator/layout.tsx) may use `export const instant = false` to allow blocking at the group when needed.
 - Leaf pages that follow the thin shell + Suspense pattern may use `export const instant = true` so dev validation runs for those segments. See [`instant` route segment config](https://nextjs.org/docs/app/api-reference/file-conventions/route-segment-config/instant).
 
 ## Anti-patterns

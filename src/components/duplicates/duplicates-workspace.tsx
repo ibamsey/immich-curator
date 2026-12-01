@@ -1,40 +1,50 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Trash2 } from "lucide-react";
 import { AppShell } from "@/components/shell/app-shell";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { assetThumbnailPath } from "@/lib/immich/asset-thumbnail-path";
+import { DuplicateAssetCard } from "@/components/duplicates/duplicate-asset-card";
 import type { ShellContext } from "@/lib/server/shell-context";
-import type {
-  ImmichAsset,
-  ImmichDuplicateGroup,
-} from "@/lib/immich/types";
+import {
+  defaultKeepId,
+  removalActionLabel,
+  type DuplicateCardGroup,
+  type DuplicateDiscardPlan,
+} from "@/lib/duplicates/discard-plan";
 
 type DuplicatesWorkspaceProps = {
   shell: ShellContext;
-  initialGroups: ImmichDuplicateGroup[];
+  initialGroups: DuplicateCardGroup[];
 };
 
-type PendingDelete = {
-  duplicateId: string;
-  assetId: string;
-  fileLabel: string;
+type PendingDiscard = {
+  plan: DuplicateDiscardPlan;
+  removeLabel: string;
+  keepLabel: string;
 };
 
 export function DuplicatesWorkspace({
   shell,
   initialGroups,
 }: DuplicatesWorkspaceProps) {
-  const [groups, setGroups] = useState<ImmichDuplicateGroup[]>(initialGroups);
+  const [groups, setGroups] = useState<DuplicateCardGroup[]>(initialGroups);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(
-    null,
+  const [pending, setPending] = useState<PendingDiscard | null>(null);
+  const [discardingId, setDiscardingId] = useState<string | null>(null);
+  const [keepChoice, setKeepChoice] = useState<Record<string, string>>({});
+
+  const keepIdFor = useCallback(
+    (group: DuplicateCardGroup) => {
+      const chosen = keepChoice[group.duplicateId];
+      if (chosen && group.assets.some((asset) => asset.id === chosen)) {
+        return chosen;
+      }
+      return defaultKeepId(group);
+    },
+    [keepChoice],
   );
-  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -52,7 +62,7 @@ export function DuplicatesWorkspace({
       if (!Array.isArray(data)) {
         throw new Error("Invalid duplicate list response.");
       }
-      setGroups(data as ImmichDuplicateGroup[]);
+      setGroups(data as DuplicateCardGroup[]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load duplicates.");
       setGroups([]);
@@ -61,59 +71,65 @@ export function DuplicatesWorkspace({
     }
   }, []);
 
-  const applyRemoveAsset = useCallback(
-    (duplicateId: string, assetId: string) => {
-      setGroups((prev) => {
-        const next: ImmichDuplicateGroup[] = [];
-        for (const g of prev) {
-          if (g.duplicateId !== duplicateId) {
-            next.push(g);
-            continue;
-          }
-          const assets = g.assets.filter((a) => a.id !== assetId);
-          if (assets.length >= 2) {
-            next.push({
-              ...g,
-              assets,
-              suggestedKeepAssetIds: g.suggestedKeepAssetIds?.filter(
-                (id) => id !== assetId,
-              ),
-            });
-          }
+  const applyRemoveAsset = useCallback((duplicateId: string, assetId: string) => {
+    setGroups((prev) => {
+      const next: DuplicateCardGroup[] = [];
+      for (const group of prev) {
+        if (group.duplicateId !== duplicateId) {
+          next.push(group);
+          continue;
         }
-        return next;
-      });
-    },
-    [],
-  );
+        const assets = group.assets.filter((asset) => asset.id !== assetId);
+        if (assets.length >= 2) {
+          next.push({
+            ...group,
+            assets,
+            suggestedKeepAssetIds: group.suggestedKeepAssetIds?.filter(
+              (id) => id !== assetId,
+            ),
+          });
+        }
+      }
+      return next;
+    });
+  }, []);
 
-  const handleConfirmDelete = useCallback(async () => {
-    if (!pendingDelete) return;
-    const { assetId, duplicateId } = pendingDelete;
-    setDeletingId(assetId);
+  const handleConfirm = useCallback(async () => {
+    if (!pending) return;
+    const { plan } = pending;
+    setDiscardingId(plan.removeAssetId);
     try {
-      const res = await fetch(`/api/immich/assets/${assetId}`, {
-        method: "DELETE",
+      const res = await fetch("/api/immich/duplicates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assetId: plan.removeAssetId,
+          keepAssetId: plan.keepAssetId,
+        }),
       });
+      const body: unknown = await res.json().catch(() => null);
       if (!res.ok) {
-        const body: unknown = await res.json().catch(() => null);
         const msg =
           body && typeof body === "object" && "error" in body
             ? String((body as { error: string }).error)
-            : `Delete failed (${res.status})`;
+            : `Remove failed (${res.status})`;
         throw new Error(msg);
       }
-      applyRemoveAsset(duplicateId, assetId);
-      setPendingDelete(null);
+      const group = groups.find((item) =>
+        item.assets.some((asset) => asset.id === plan.removeAssetId),
+      );
+      if (group) applyRemoveAsset(group.duplicateId, plan.removeAssetId);
+      setPending(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Delete failed.");
+      setError(e instanceof Error ? e.message : "Remove failed.");
+      if (pending.plan.blockedReason) {
+        setPending(null);
+        void load();
+      }
     } finally {
-      setDeletingId(null);
+      setDiscardingId(null);
     }
-  }, [pendingDelete, applyRemoveAsset]);
-
-  const suggestedSetForGroup = (g: ImmichDuplicateGroup) =>
-    new Set(g.suggestedKeepAssetIds ?? []);
+  }, [pending, groups, applyRemoveAsset, load]);
 
   return (
     <AppShell
@@ -129,6 +145,12 @@ export function DuplicatesWorkspace({
       }
     >
       <div className="p-4 md:p-6">
+        <p className="mb-4 max-w-3xl text-sm text-muted-foreground">
+          In each group, one photo is the one you are keeping. On the other
+          copies, the card lists anything that will be copied onto that photo
+          before the file is deleted. If the list is empty, only the file is
+          deleted. Import tags and the scan clock stay with the file.
+        </p>
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -159,64 +181,44 @@ export function DuplicatesWorkspace({
 
         <ul className="flex flex-col gap-6">
           {groups.map((group) => {
-            const keepIds = suggestedSetForGroup(group);
+            const keepId = keepIdFor(group);
+            const keep = group.assets.find((asset) => asset.id === keepId);
             return (
               <li
                 key={group.duplicateId}
                 className="rounded-lg border border-border bg-card p-3 shadow-sm"
               >
-                <p className="mb-3 text-xs text-muted-foreground">
-                  Group · {group.assets.length} candidate
-                  {group.assets.length === 1 ? "" : "s"}
-                  {keepIds.size > 0 ? " · ring = suggested keep" : null}
+                <p className="mb-3 text-sm">
+                  Keeping{" "}
+                  <span className="font-medium">
+                    {keep?.originalFileName ?? "one photo"}
+                  </span>
+                  . Other copies can be removed. Anything only they have is
+                  copied onto this file first.
                 </p>
                 <div className="flex flex-wrap items-stretch gap-3">
-                  {group.assets.map((asset: ImmichAsset) => {
-                    const suggested = keepIds.has(asset.id);
-                    return (
-                      <figure
-                        key={asset.id}
-                        className={cn(
-                          "relative flex w-[120px] shrink-0 flex-col overflow-hidden rounded-md border bg-muted/40",
-                          suggested
-                            ? "border-primary ring-2 ring-primary/30"
-                            : "border-border",
-                        )}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={assetThumbnailPath(asset.id, "thumbnail")}
-                          alt=""
-                          className="aspect-square w-full object-cover"
-                          loading="lazy"
-                        />
-                        <figcaption className="border-t border-border bg-background/95 px-1.5 py-1 text-[10px] leading-tight text-muted-foreground">
-                          <span className="line-clamp-2" title={asset.originalFileName}>
-                            {asset.originalFileName}
-                          </span>
-                        </figcaption>
-                        <div className="flex justify-end border-t border-border p-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            disabled={deletingId === asset.id}
-                            aria-label={`Delete duplicate ${asset.originalFileName}`}
-                            onClick={() =>
-                              setPendingDelete({
-                                duplicateId: group.duplicateId,
-                                assetId: asset.id,
-                                fileLabel: asset.originalFileName,
-                              })
-                            }
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
-                        </div>
-                      </figure>
-                    );
-                  })}
+                  {group.assets.map((asset) => (
+                    <DuplicateAssetCard
+                      key={asset.id}
+                      group={group}
+                      asset={asset}
+                      keepAssetId={keepId ?? asset.id}
+                      busy={discardingId === asset.id}
+                      onKeep={() =>
+                        setKeepChoice((current) => ({
+                          ...current,
+                          [group.duplicateId]: asset.id,
+                        }))
+                      }
+                      onDiscard={(plan) => {
+                        setPending({
+                          plan,
+                          removeLabel: asset.originalFileName,
+                          keepLabel: keep?.originalFileName ?? "the kept photo",
+                        });
+                      }}
+                    />
+                  ))}
                 </div>
               </li>
             );
@@ -225,22 +227,38 @@ export function DuplicatesWorkspace({
       </div>
 
       <ConfirmDialog
-        open={pendingDelete != null}
+        open={pending != null}
         onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
+          if (!open) setPending(null);
         }}
-        title="Delete this duplicate?"
-        description={
-          pendingDelete
-            ? `This permanently removes "${pendingDelete.fileLabel}" from the library. This cannot be undone.`
+        title={
+          pending
+            ? `${removalActionLabel(pending.plan)}?`
             : ""
         }
-        confirmLabel="Delete"
+        description={
+          pending?.plan.blockedReason
+            ? `${pending.removeLabel} stays. A named face on it cannot be placed on ${pending.keepLabel}, the photo you are keeping. Anything else listed below is still copied.`
+            : pending?.plan.needsMerge
+              ? `${pending.removeLabel} will be deleted. First, the details below are copied onto ${pending.keepLabel}, the photo you are keeping. This cannot be undone.`
+              : pending
+                ? `${pending.removeLabel} will be deleted. ${pending.keepLabel}, the photo you are keeping, already has this copy's description, faces, and catalogue tags. Nothing is copied. This cannot be undone.`
+                : ""
+        }
+        confirmLabel={pending ? removalActionLabel(pending.plan) : "Delete"}
         cancelLabel="Cancel"
         confirmVariant="destructive"
-        loading={deletingId != null}
-        onConfirm={() => void handleConfirmDelete()}
-      />
+        loading={discardingId != null}
+        onConfirm={() => void handleConfirm()}
+      >
+        {pending && pending.plan.summary.length > 0 ? (
+          <ul>
+            {pending.plan.summary.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        ) : null}
+      </ConfirmDialog>
     </AppShell>
   );
 }

@@ -39,9 +39,22 @@ export async function updateAsset(
   assetId: string,
   payload: AssetUpdatePayload,
 ): Promise<ImmichAsset> {
-  const body: { description?: string; dateTimeOriginal?: string } = {};
+  const body: {
+    description?: string;
+    dateTimeOriginal?: string;
+    isFavorite?: boolean;
+    latitude?: number;
+    longitude?: number;
+  } = {};
   if (payload.description !== undefined) {
     body.description = payload.description;
+  }
+  if (payload.isFavorite !== undefined) {
+    body.isFavorite = payload.isFavorite;
+  }
+  if (payload.latitude !== undefined && payload.longitude !== undefined) {
+    body.latitude = payload.latitude;
+    body.longitude = payload.longitude;
   }
   const captureDatetimeLocal =
     payload.localDateTime !== undefined
@@ -101,6 +114,36 @@ export async function uploadAssetMultipart(form: FormData): Promise<UploadAssetR
     );
   }
   return res.json() as Promise<UploadAssetResult>;
+}
+
+/**
+ * Add the target to every album the source is in.
+ * Sidecar, stack, favourite, and shared links stay untouched: Immich’s copy
+ * replaces an existing sidecar and overwrites favourite with the source value.
+ */
+export async function copyAssetAlbums(
+  sourceId: string,
+  targetId: string,
+): Promise<void> {
+  const res = await immichFetchTarget("/api/assets/copy", {
+    method: "PUT",
+    body: JSON.stringify({
+      sourceId,
+      targetId,
+      albums: true,
+      sharedLinks: false,
+      sidecar: false,
+      stack: false,
+      favorite: false,
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new ImmichApiError(
+      text || `Immich request failed: ${res.status}`,
+      res.status,
+    );
+  }
 }
 
 /** Copy albums, favorites, stacks, etc. from source to target (`PUT /api/assets/copy`). */

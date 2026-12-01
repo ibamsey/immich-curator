@@ -2,7 +2,7 @@
 
 **Primary actor:** Geoff  
 **Supporting actors:** Ian (shared album access)  
-**Channel:** Immich web/mobile UI (Geoff login)  
+**Channel:** Immich web/mobile UI (Geoff login) — **preferred channel is now Reviewer** ([R-UC-001](./reviewer/UC-001-select-view-edit-photo.md))  
 **Preconditions:**
 
 - Asset is in Geoff’s library (Poundsgate or another Geoff-owned shared album).
@@ -30,3 +30,5 @@
 
 **Traces to:** [US-001](../user-stories/US-001-geoff-knows-ian-catalogs.md) (narrative steps 2, ongoing); [US-002](../user-stories/US-002-split-albums-shared-with-ian.md) (Geoff unchanged workflow)  
 **Informs:** UC-005–UC-008 (Ian reads Geoff’s description), DES-* (display description in curator)
+
+Geoff’s identification work in the sidecar is specified in Reviewer docs ([R-US-001](../user-stories/reviewer/US-001-geoff-reviews-photos.md), [R-UC-001](./reviewer/UC-001-select-view-edit-photo.md)). This Curator use case is kept as the Immich-app channel record; do not relocate it into `use-cases/reviewer/`.

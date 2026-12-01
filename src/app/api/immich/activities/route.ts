@@ -9,6 +9,7 @@ const postSchema = z.object({
   albumId: z.string().uuid(),
   assetId: z.string().uuid(),
   comment: z.string().min(1),
+  actor: z.enum(["target", "operator"]).default("operator"),
 });
 
 export async function GET(request: Request) {
@@ -39,19 +40,24 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    if (!hasOperatorApiKey()) {
-      return Response.json(
-        { error: "Set IMMICH_OPERATOR_API_KEY in .env.local" },
-        { status: 503 },
-      );
-    }
     const json: unknown = await request.json();
     const parsed = postSchema.safeParse(json);
     if (!parsed.success) {
       return Response.json({ error: "Invalid body" }, { status: 400 });
     }
-    const { albumId, assetId, comment } = parsed.data;
-    const activity = await createAssetComment(albumId, assetId, comment);
+    const { albumId, assetId, comment, actor } = parsed.data;
+    if (actor === "operator" && !hasOperatorApiKey()) {
+      return Response.json(
+        { error: "Set IMMICH_OPERATOR_API_KEY in .env.local" },
+        { status: 503 },
+      );
+    }
+    const activity = await createAssetComment(
+      albumId,
+      assetId,
+      comment,
+      actor,
+    );
     return Response.json(activity, { status: 201 });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Failed to post comment";

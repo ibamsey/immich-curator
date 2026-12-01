@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ImmichPerson } from "@/lib/immich/types";
+import { personDisplayName } from "@/lib/people/anonymous-person-label";
 import { cn } from "@/lib/utils";
 
 type AddFaceTagPanelProps = {
@@ -187,7 +188,7 @@ export function AddFaceTagPanel({
                     setName(p.name);
                   }}
                 >
-                  {p.name}
+                  {personDisplayName(p)}
                 </button>
               </li>
             ))}

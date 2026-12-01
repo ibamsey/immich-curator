@@ -1,6 +1,6 @@
 # Use cases
 
-Structured behaviour derived from [user stories](../user-stories/). One file per `UC-NNN`.
+Structured behaviour derived from Curator [user stories](../user-stories/). One file per `UC-NNN`. Reviewer use cases live in [reviewer/](./reviewer/). Gramps integration use cases live in [gramps-integration/](./gramps-integration/) ([G-UC-001](./gramps-integration/UC-001-show-person-link-status.md)–[G-UC-007](./gramps-integration/UC-007-link-existing-immich-and-gramps-people.md)). Deduction use cases live in [deduction/](./deduction/) ([D-UC-001](./deduction/UC-001-set-investigation-scope.md)–[D-UC-007](./deduction/UC-007-manage-investigations.md)).
 
 ## Template
 
@@ -9,7 +9,7 @@ Structured behaviour derived from [user stories](../user-stories/). One file per
 
 **Primary actor:** …  
 **Supporting actors:** …  
-**Channel:** Immich UI | immich-curator | dartmoor ops  
+**Channel:** Immich UI | immich-curator | dartmoor ops   
 **Preconditions:** …  
 
 ## Main flow
@@ -27,7 +27,7 @@ Structured behaviour derived from [user stories](../user-stories/). One file per
 
 ## Index
 
-Covers [US-001](../user-stories/US-001-geoff-knows-ian-catalogs.md) through [US-005](../user-stories/US-005-edit-image-in-preview-modal.md) and [US-002](../user-stories/US-002-split-albums-shared-with-ian.md).
+Covers [US-001](../user-stories/US-001-geoff-knows-ian-catalogs.md) through [US-006](../user-stories/US-006-find-person-from-cursor.md) and [US-002](../user-stories/US-002-split-albums-shared-with-ian.md).
 
 **Sign-off grid:** [STATUS.md](./STATUS.md) (Curator / Ops / Immich / Verified).
 
@@ -48,10 +48,11 @@ Covers [US-001](../user-stories/US-001-geoff-knows-ian-catalogs.md) through [US-
 | [UC-013](./UC-013-select-curation-channel.md) | Select Immich vs curator channel | reference | Draft |
 | [UC-014](./UC-014-browse-people-in-shared-albums.md) | Browse/edit people in shared albums | immich-curator (People) | Complete (v2: index, 3 tabs, lazy faces) |
 | [UC-015](./UC-015-filter-sort-group-asset-grids.md) | Filter, sort, group asset grids | immich-curator | Complete (v1); person scope variant |
-| [UC-016](./UC-016-browse-and-delete-duplicates.md) | Delete Immich duplicate **assets** | immich-curator (`/duplicates`) | Complete (v1) |
+| [UC-016](./UC-016-browse-and-delete-duplicates.md) | Delete Immich duplicate **assets**, merging curated metadata first | immich-curator (`/duplicates`) | Complete (v2) |
 | [UC-017](./UC-017-reconcile-similar-person-names.md) | Merge / reassign similar **person names** | immich-curator (People → Duplicates) | Complete (v1) |
 | [UC-018](./UC-018-edit-image-in-preview-modal.md) | Edit raster image in full-screen preview | immich-curator (preview modal) | Complete (v1) |
 | [UC-019](./UC-019-adjust-faces-in-preview.md) | Adjust face boxes and add faces in preview | immich-curator (preview modal) | Complete (v1) |
+| [UC-020](./UC-020-find-person-by-name-or-id.md) | Find a person by name or id from Cursor | immich-curator MCP (`10.0.2.77:3020`) | Complete (v1) |
 
 ### Flow overview
 

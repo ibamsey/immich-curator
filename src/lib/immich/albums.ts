@@ -7,6 +7,11 @@ export async function getAllAlbums(): Promise<ImmichAlbum[]> {
   return immichJson<ImmichAlbum[]>("/api/albums");
 }
 
+export async function getAlbumsForAsset(assetId: string): Promise<ImmichAlbum[]> {
+  const query = new URLSearchParams({ assetId });
+  return immichJson<ImmichAlbum[]>(`/api/albums?${query.toString()}`);
+}
+
 export async function getAlbum(albumId: string): Promise<ImmichAlbum> {
   return immichJson<ImmichAlbum>(`/api/albums/${albumId}`);
 }

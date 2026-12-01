@@ -8,6 +8,8 @@ export type MultiAssetActionBodyProps = {
   assetIds: string[];
   assets: GridAsset[];
   onDone: MultiAssetActionDone;
+  /** Bumped after any bulk action so sibling sections reload shared data. */
+  refreshKey: number;
 };
 
 export type MultiAssetActionConfirm = {

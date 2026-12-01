@@ -5,7 +5,7 @@ test.describe("instant navigation shell", () => {
   test("People shows loading shell when deferred inside instant()", async ({
     page,
   }) => {
-    await page.goto("/explore", { waitUntil: "networkidle" });
+    await page.goto("/curator/explore", { waitUntil: "networkidle" });
     await instant(
       page,
       async () => {

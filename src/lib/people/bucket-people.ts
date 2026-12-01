@@ -32,5 +32,13 @@ export function peoplePageHref(tab: PeopleTab, personId: string | null): string 
   if (tab === "duplicates") params.set("tab", "duplicates");
   if (personId) params.set("personId", personId);
   const query = params.toString();
-  return query ? `/people?${query}` : "/people";
+  return query ? `/curator/people?${query}` : "/curator/people";
+}
+
+/** Faces tab with one unassigned face selected in the side panel. */
+export function peopleFacePageHref(faceId: string): string {
+  const params = new URLSearchParams();
+  params.set("tab", "faces");
+  params.set("faceId", faceId);
+  return `/curator/people?${params.toString()}`;
 }

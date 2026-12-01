@@ -50,7 +50,7 @@ type MultiAssetAction = {
 };
 ```
 
-`MultiAssetActionBodyProps`: `{ assetIds: string[]; assets: GridAsset[]; onDone: () => void }`.
+`MultiAssetActionBodyProps`: `{ assetIds: string[]; assets: GridAsset[]; onDone: () => void; refreshKey: number }`. `refreshKey` increments when any action finishes so sibling sections can reload.
 
 Panel maps `multiAssetActions[]` to labelled sections; runs `ConfirmDialog` when `confirm` is set before `onDone` side effects.
 
@@ -61,7 +61,7 @@ Panel maps `multiAssetActions[]` to labelled sections; runs `ConfirmDialog` when
 | `bulk-tags-add` | Combobox / Enter-to-create; `PUT /api/immich/tags/assets` |
 | `bulk-tags-remove` | List of tags **in common** on all selected assets; × detaches from whole set via `DELETE` same route. Provenance rows shown **locked** (not removable). Tag lists come from `POST /api/immich/assets/bulk-tags` (Immich metadata search does not return `tags` on assets). |
 - Partial failures: inline list from Immich per-asset `results`.
-- On success: `gridRef.refetch()` via `onDone`.
+- On success: `gridRef.refetch()` via `onDone`, and the RHS reloads the in-common tag list so a tag just added to the selection shows under Remove tags.
 
 ## API
 

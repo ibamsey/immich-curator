@@ -4,6 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { personThumbnailPath } from "@/lib/immich/person-thumbnail-path";
+import {
+  anonymousPersonCode,
+  personDisplayName,
+} from "@/lib/people/anonymous-person-label";
 import { normalizePersonName } from "@/lib/people/person-name-format";
 import { fetchMergeSuggestionIfNeeded } from "@/lib/people/person-name-merge-check";
 import { PersonMergeSuggestionPanel } from "@/components/people/person-merge-suggestion";
@@ -311,7 +315,7 @@ export function PersonIdentityEditor({
               className="size-full object-cover"
             />
           </div>
-          <p className="text-sm font-medium">{person.name || "Unnamed"}</p>
+          <p className="text-sm font-medium">{personDisplayName(person)}</p>
         </div>
       ) : null}
         <label className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -323,6 +327,9 @@ export function PersonIdentityEditor({
           <input
             className={nameFieldClassName}
             value={state.name}
+            placeholder={
+              person.name?.trim() ? undefined : anonymousPersonCode(person.id)
+            }
             disabled={mergeLoading}
             onChange={(e) =>
               setState((s) => ({ ...s, name: e.target.value, error: null }))

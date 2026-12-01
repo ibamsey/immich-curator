@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { ExploreSelectionHeader } from "@/components/explore/explore-selection-header";
 import type { GridAsset } from "@/lib/assets/grid-asset";
 import { multiAssetActions } from "@/lib/assets/multi-asset-actions";
@@ -17,6 +18,12 @@ export function MultiAssetActionsPanel({
   onClear,
   onRefresh,
 }: MultiAssetActionsPanelProps) {
+  const [refreshKey, setRefreshKey] = useState(0);
+  const handleDone = useCallback(() => {
+    setRefreshKey((key) => key + 1);
+    onRefresh();
+  }, [onRefresh]);
+
   return (
     <div className="flex flex-col gap-4 p-4">
       <ExploreSelectionHeader count={assetIds.length} onClear={onClear} />
@@ -35,7 +42,8 @@ export function MultiAssetActionsPanel({
               <action.Body
                 assetIds={assetIds}
                 assets={assets}
-                onDone={onRefresh}
+                refreshKey={refreshKey}
+                onDone={handleDone}
               />
             </li>
           );

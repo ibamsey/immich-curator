@@ -9,11 +9,11 @@
 | Align with Immich | Deliberately different |
 |-------------------|-------------------------|
 | Three-band shell: **nav | header | content** | No Photos / Sharing / Utilities parity |
-| Grid and detail patterns for assets | Nav emphasises **curation**: Explore, People, Locations, Albums |
+| Grid and detail patterns for assets | Nav emphasises **curation**: Explore, People, Investigations, Locations, Albums |
 | Dark-friendly, dense photo UI | Header actions are **curator tools**, not upload-first |
 | — | **RHS slide-in panel** for context + actions (Immich often uses modals / asset viewer) |
 
-Geoff continues identification in **Immich proper** ([UC-002](../../use-cases/UC-002-geoff-edit-description-and-name-faces.md)). Curator optimises Ian’s queue: read Geoff’s description, tags, location, album admin, corrections as Geoff.
+Geoff’s identification channel is **Reviewer** ([R-UC-001](../../use-cases/reviewer/UC-001-select-view-edit-photo.md)). [UC-002](../../use-cases/UC-002-geoff-edit-description-and-name-faces.md) remains the Immich-app record. Curator optimises Ian’s queue: read Geoff’s description, tags, location, album admin, corrections as Geoff. Routes live under `/curator/*` ([ADR-0005](../../adr/0005-two-spas-path-prefixes.md)).
 
 ## Shell layout (desktop)
 
@@ -27,6 +27,7 @@ Fixed **left sidebar** (primary nav). **Header** spans main column. **Main canva
 │          │              MAIN CANVAS                     │  RHS CONTEXT  │
 │ Explore  │         (route-specific content)             │  PANEL        │
 │ People   │                                              │  (slide-in)   │
+│ Investig.│                                              │               │
 │ Locations│                                              │               │
 │ Albums   │                                              │               │
 │          │                                              │               │
@@ -44,12 +45,13 @@ Fixed **left sidebar** (primary nav). **Header** spans main column. **Main canva
 
 ## Left-hand navigation
 
-Four items (order fixed for muscle memory with Immich “Explore” familiarity):
+Primary items (Explore first for Immich familiarity):
 
 | Nav item | Route (suggested) | Main canvas | Typical panel content |
 |----------|-------------------|-------------|------------------------|
-| **Explore** | `/explore` | Asset grid / queue for curation (default landing). Filter: needs tags, missing location, etc. | Asset thumb, Geoff description, tags, location, faces summary, actions: edit tags, set location, fix description, open in Immich (link). |
-| **People** | `/people` | Shared-album person catalogue ([UC-014](../../use-cases/UC-014-browse-people-in-shared-albums.md)): face tiles with inline name + DOB. | Asset grid (thumb + description) for selected person; double-click → Explore ([UC-004](../../use-cases/UC-004-browse-album-assets-in-curator.md)). |
+| **Explore** | `/curator/explore` | Asset grid / queue for curation (default landing). Filter: needs tags, missing location, etc. | Asset thumb, Geoff description, tags, location, faces summary, actions: edit tags, set location, fix description, open in Immich (link). |
+| **People** | `/curator/people` | Shared-album person catalogue ([UC-014](../../use-cases/UC-014-browse-people-in-shared-albums.md)): face tiles with inline name + DOB. | Asset grid (thumb + description) for selected person; double-click → Explore ([UC-004](../../use-cases/UC-004-browse-album-assets-in-curator.md)). |
+| **Investigations** | `/curator/investigations` | Card grid of deduction briefs (`deduction_scope`). | Full-screen modal editor for the brief ([D-UC-007](../../use-cases/deduction/UC-007-manage-investigations.md)); no RHS panel. |
 | **Locations** | `/locations` | Map and/or location groups (assets with coords vs missing). | Place label, coords, asset list at pin; action: set location ([UC-006](../../use-cases/UC-006-ian-set-asset-map-location.md)). |
 | **Albums** | `/albums` | **All** Geoff-owned albums from API ([UC-009](../../use-cases/UC-009-album-crud-in-curator.md) Read). List + drill into album grid. | Album title, share status, asset count; actions: create, share with **operator**, edit metadata, move assets ([UC-009](../../use-cases/UC-009-album-crud-in-curator.md), [UC-010](../../use-cases/UC-010-move-assets-between-albums.md)). |
 

@@ -18,7 +18,7 @@ Living matrix for UC-001–UC-019. Update when implementation or manual verifica
 | [UC-013](./UC-013-select-curation-channel.md) | Doc | — | — | | Reference |
 | [UC-014](./UC-014-browse-people-in-shared-albums.md) | Yes (v2) | — | — | 2026-11-09 | Shared index; People/Faces/Duplicates tabs; lazy linked faces scan |
 | [UC-015](./UC-015-filter-sort-group-asset-grids.md) | Yes (v1) | — | — | 2026-11-04 | Statistics total for person scope |
-| [UC-016](./UC-016-browse-and-delete-duplicates.md) | Yes (v1) | — | — | | `/duplicates` asset groups |
+| [UC-016](./UC-016-browse-and-delete-duplicates.md) | Yes (v2) | — | — | | Descriptions and faces on cards; merge then delete when metadata differs |
 | [UC-017](./UC-017-reconcile-similar-person-names.md) | Yes (v1) | — | — | | People tab Duplicates; merge + face DnD |
 | [UC-018](./UC-018-edit-image-in-preview-modal.md) | Yes (v1) | — | — | | Crop / rotate / tone; replace asset id |
 | [UC-019](./UC-019-adjust-faces-in-preview.md) | Yes (v1) | — | — | | Box edit, add face, unlink |

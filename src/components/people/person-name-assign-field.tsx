@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { Camera, Link2Off, TreePine } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
@@ -21,15 +22,42 @@ import {
   fetchMergeSuggestionIfNeeded,
   type PersonMergeSuggestionRequest,
 } from "@/lib/people/person-name-merge-check";
-import { parsePeopleSearchResponse } from "@/lib/people/parse-people-search";
+import { notifyGrampsLinksChanged } from "@/lib/gramps/link-changed";
 import { assetThumbnailPath } from "@/lib/immich/asset-thumbnail-path";
 import { cn } from "@/lib/utils";
+
+type CatalogueHit = {
+  displayName: string;
+  immichPersonId?: string;
+  grampsHandle?: string;
+  grampsId?: string;
+  badges: "immich" | "gramps" | "both" | "unlinked-pair";
+};
+
+function CatalogueIcons({ hit }: { hit: CatalogueHit }) {
+  const immich = hit.badges !== "gramps";
+  const gramps = hit.badges !== "immich";
+  return (
+    <span className="flex shrink-0 items-center gap-0.5 text-muted-foreground">
+      {immich ? <Camera className="size-3" aria-label="Immich" /> : null}
+      {gramps ? <TreePine className="size-3" aria-label="Gramps" /> : null}
+      {hit.badges === "unlinked-pair" ? (
+        <Link2Off className="size-3" aria-label="Not linked" />
+      ) : null}
+    </span>
+  );
+}
+
+function hitKey(hit: CatalogueHit): string {
+  return hit.immichPersonId ?? hit.grampsHandle ?? hit.displayName;
+}
 
 type PersonNameAssignFieldProps = {
   faceId: string;
   assetId?: string;
   cataloguePeople?: ImmichPerson[];
   compact?: boolean;
+  inputId?: string;
   inputRef?: RefObject<HTMLInputElement | null>;
   disabled?: boolean;
   error?: string | null;
@@ -55,6 +83,7 @@ export function PersonNameAssignField({
   assetId,
   cataloguePeople = [],
   compact = false,
+  inputId,
   inputRef: inputRefProp,
   disabled = false,
   error = null,
@@ -65,7 +94,7 @@ export function PersonNameAssignField({
   className,
 }: PersonNameAssignFieldProps) {
   const [name, setName] = useState("");
-  const [candidates, setCandidates] = useState<ImmichPerson[]>([]);
+  const [candidates, setCandidates] = useState<CatalogueHit[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -73,6 +102,7 @@ export function PersonNameAssignField({
     useState<PersonMergeSuggestionRequest | null>(null);
   const [mergeLoading, setMergeLoading] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  const [separatedPairs, setSeparatedPairs] = useState<string[]>([]);
   const [portaled, setPortaled] = useState(false);
   const debounceRef = useRef<number | null>(null);
   const localInputRef = useRef<HTMLInputElement>(null);
@@ -108,12 +138,10 @@ export function PersonNameAssignField({
       return;
     }
     debounceRef.current = window.setTimeout(() => {
-      fetch(
-        `/api/immich/people/search?name=${encodeURIComponent(trimmed)}&withHidden=true`,
-      )
+      fetch(`/api/gramps/people/search?name=${encodeURIComponent(trimmed)}`)
         .then((res) => (res.ok ? res.json() : []))
-        .then((data) => {
-          const next = parsePeopleSearchResponse(data);
+        .then((data: CatalogueHit[]) => {
+          const next = Array.isArray(data) ? data : [];
           setCandidates(next);
           setListOpen(next.length > 0);
         })
@@ -124,33 +152,49 @@ export function PersonNameAssignField({
     }, 200);
   }, []);
 
-  const putFace = useCallback(
-    async (body: { name: string } | { personId: string }) => {
-      const res = await fetch(`/api/immich/faces/${faceId}`, {
-        method: "PUT",
+  const assignSelection = useCallback(
+    async (body: {
+      immichPersonId?: string;
+      grampsHandle?: string;
+      name?: string;
+    }) => {
+      if (!assetId) throw new Error("This face has no asset id");
+      const res = await fetch("/api/gramps/faces/assign", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ faceId, assetId, ...body }),
       });
       const data = (await res.json()) as ImmichPerson & { message?: string };
       if (!res.ok) throw new Error(data.message ?? "Save failed");
       return data;
     },
-    [faceId],
+    [assetId, faceId],
   );
 
   const assignExisting = useCallback(
-    async (personId: string) => {
+    async (hit: CatalogueHit) => {
       setSaving(true);
       onError?.(null);
       try {
-        onAssigned(await putFace({ personId }));
+        onAssigned(
+          await assignSelection({
+            immichPersonId: hit.badges === "gramps" ? undefined : hit.immichPersonId,
+            grampsHandle:
+              hit.badges === "immich" || hit.badges === "both"
+                ? undefined
+                : hit.grampsHandle,
+          }),
+        );
+        if (hit.badges === "gramps" || hit.badges === "unlinked-pair") {
+          notifyGrampsLinksChanged();
+        }
       } catch (e) {
         onError?.(e instanceof Error ? e.message : "Save failed");
       } finally {
         setSaving(false);
       }
     },
-    [onAssigned, onError, putFace],
+    [assignSelection, onAssigned, onError],
   );
 
   const createNew = useCallback(async () => {
@@ -160,7 +204,7 @@ export function PersonNameAssignField({
     setSaving(true);
     onError?.(null);
     try {
-      onAssigned(await putFace({ name: trimmed }));
+      onAssigned(await assignSelection({ name: trimmed }));
       setCreateOpen(false);
       pendingCreateNameRef.current = "";
     } catch (e) {
@@ -169,11 +213,11 @@ export function PersonNameAssignField({
       setSaving(false);
       blockBlurCancelRef.current = false;
     }
-  }, [name, onAssigned, onError, putFace]);
+  }, [assignSelection, name, onAssigned, onError]);
 
   const trimmed = name.trim();
   const exactMatch = candidates.find(
-    (p) => p.name.trim().toLowerCase() === trimmed.toLowerCase(),
+    (p) => p.displayName.trim().toLowerCase() === trimmed.toLowerCase(),
   );
 
   const submit = useCallback(async () => {
@@ -183,11 +227,12 @@ export function PersonNameAssignField({
       return;
     }
     if (selectedId) {
-      await assignExisting(selectedId);
+      const hit = candidates.find((p) => hitKey(p) === selectedId);
+      if (hit) await assignExisting(hit);
       return;
     }
     if (exactMatch) {
-      await assignExisting(exactMatch.id);
+      await assignExisting(exactMatch);
       return;
     }
     setSaving(true);
@@ -234,7 +279,7 @@ export function PersonNameAssignField({
     setMergeLoading(true);
     onError?.(null);
     try {
-      onAssigned(await putFace({ name: mergePrompt.newName }));
+      onAssigned(await assignSelection({ name: mergePrompt.newName }));
       setMergePrompt(null);
     } catch (e) {
       onError?.(e instanceof Error ? e.message : "Save failed");
@@ -250,7 +295,7 @@ export function PersonNameAssignField({
     setMergeLoading(true);
     onError?.(null);
     try {
-      onAssigned(await putFace({ personId: targetPersonId }));
+      onAssigned(await assignSelection({ immichPersonId: targetPersonId }));
       setMergePrompt(null);
     } catch (e) {
       onError?.(e instanceof Error ? e.message : "Save failed");
@@ -276,6 +321,7 @@ export function PersonNameAssignField({
         data-person-name-assign-root
       >
         <input
+          id={inputId}
           ref={inputRef}
           value={name}
           disabled={disabled || saving || mergeLoading}
@@ -337,25 +383,63 @@ export function PersonNameAssignField({
             )}
             role="listbox"
           >
-            {candidates.map((p) => (
-              <li key={p.id} role="option" aria-selected={selectedId === p.id}>
-                <button
-                  type="button"
-                  className={cn(
-                    "w-full px-2 py-1 text-left hover:bg-muted",
-                    selectedId === p.id && "bg-muted",
-                  )}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedId(p.id);
-                    setName(p.name);
-                    setListOpen(false);
-                    void assignExisting(p.id);
-                  }}
-                >
-                  {p.name}
-                </button>
+            {candidates.flatMap((p) => {
+              const key = hitKey(p);
+              if (p.badges === "unlinked-pair" && separatedPairs.includes(key)) {
+                const immich: CatalogueHit = {
+                  displayName: p.displayName,
+                  immichPersonId: p.immichPersonId,
+                  badges: "immich",
+                };
+                const gramps: CatalogueHit = {
+                  displayName: p.displayName,
+                  grampsHandle: p.grampsHandle,
+                  grampsId: p.grampsId,
+                  badges: "gramps",
+                };
+                return [immich, gramps];
+              }
+              return [p];
+            }).map((p) => (
+              <li key={`${p.badges}:${hitKey(p)}`} role="option" aria-selected={selectedId === hitKey(p)}>
+                <div className="flex items-center gap-1 px-2 py-1 hover:bg-muted">
+                  <button
+                    type="button"
+                    className={cn(
+                      "flex min-w-0 flex-1 items-center gap-2 text-left",
+                      selectedId === hitKey(p) && "bg-muted",
+                    )}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedId(hitKey(p));
+                      setName(p.displayName);
+                      setListOpen(false);
+                      void assignExisting(p);
+                    }}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{p.displayName}</span>
+                    {p.grampsId ? (
+                      <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                        {p.grampsId}
+                      </span>
+                    ) : null}
+                    <CatalogueIcons hit={p} />
+                  </button>
+                  {p.badges === "unlinked-pair" ? (
+                    <button
+                      type="button"
+                      className="shrink-0 text-[10px] text-muted-foreground underline"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSeparatedPairs((current) => [...current, hitKey(p)]);
+                      }}
+                    >
+                      Keep separate
+                    </button>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>
@@ -415,5 +499,93 @@ export function PersonNameAssignField({
           )
         : null}
     </>
+  );
+}
+
+export function GrampsLinkedFaceControls({
+  personId,
+  assetId,
+}: {
+  personId: string;
+  assetId: string;
+}) {
+  const [linked, setLinked] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = useCallback(() => {
+    fetch(`/api/gramps/links?immichPersonId=${encodeURIComponent(personId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { linked?: boolean } | null) => setLinked(Boolean(data?.linked)))
+      .catch(() => setLinked(false));
+  }, [personId]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const disconnect = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/gramps/links/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ immichPersonId: personId, assetId }),
+      });
+      if (!res.ok) return;
+      setLinked(false);
+      notifyGrampsLinksChanged();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const create = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/gramps/people/from-immich", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ immichPersonId: personId, assetId }),
+      });
+      if (!res.ok) return;
+      setLinked(true);
+      notifyGrampsLinksChanged();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (linked == null) return null;
+  if (linked) {
+    return (
+      <button
+        type="button"
+        className="shrink-0 text-[10px] text-muted-foreground underline"
+        disabled={busy}
+        title="Remove this photo from the Gramps person"
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          void disconnect();
+        }}
+      >
+        Disconnect
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="shrink-0 text-[10px] text-muted-foreground underline"
+      disabled={busy}
+      title="Create a Gramps person and attach this photo"
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        void create();
+      }}
+    >
+      Gramps
+    </button>
   );
 }

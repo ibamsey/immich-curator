@@ -18,6 +18,7 @@ import {
   spokeStroke,
 } from "@/lib/people/face-wheel-layout";
 import type { ImmichPerson } from "@/lib/immich/types";
+import { personDisplayName } from "@/lib/people/anonymous-person-label";
 
 type FaceWheelSvgProps = {
   context: ImmichPerson;
@@ -28,7 +29,7 @@ type FaceWheelSvgProps = {
 };
 
 function personLabel(p: ImmichPerson): string {
-  return p.name?.trim() || "Unnamed";
+  return personDisplayName(p);
 }
 
 export function FaceWheelSvg({

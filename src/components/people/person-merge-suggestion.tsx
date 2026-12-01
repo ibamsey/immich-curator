@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { personThumbnailPath } from "@/lib/immich/person-thumbnail-path";
 import { Button } from "@/components/ui/button";
 import type { ImmichPerson } from "@/lib/immich/types";
+import { personDisplayName } from "@/lib/people/anonymous-person-label";
 import type { PersonMergeSuggestionRequest } from "@/lib/people/person-name-merge-check";
 
 export type { PersonMergeSuggestionRequest };
@@ -93,7 +94,7 @@ export function PersonMergeSuggestionPanel({
         <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
         <PersonFaceChip
           person={target}
-          label={target.name || request.newName}
+          label={personDisplayName(target)}
           selected
         />
       </div>
@@ -106,7 +107,7 @@ export function PersonMergeSuggestionPanel({
           <div className="flex flex-wrap justify-center gap-1">
             <PersonFaceChip
               person={request.primaryMatch}
-              label={request.primaryMatch.name || request.newName}
+              label={personDisplayName(request.primaryMatch)}
               selected={targetId === request.primaryMatch.id}
               onSelect={() => setTargetId(request.primaryMatch.id)}
             />
@@ -114,7 +115,7 @@ export function PersonMergeSuggestionPanel({
               <PersonFaceChip
                 key={p.id}
                 person={p}
-                label={p.name || request.newName}
+                label={personDisplayName(p)}
                 selected={targetId === p.id}
                 onSelect={() => setTargetId(p.id)}
               />

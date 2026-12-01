@@ -8,10 +8,15 @@ import {
   type MouseEvent,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Link2OffIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { Link2OffIcon, PencilIcon, ScanFaceIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { PersonNameAssignField } from "@/components/people/person-name-assign-field";
+import {
+  GrampsLinkedFaceControls,
+  PersonNameAssignField,
+} from "@/components/people/person-name-assign-field";
+import { anonymousPersonCode } from "@/lib/people/anonymous-person-label";
+import { peopleFacePageHref } from "@/lib/people/bucket-people";
 import { cn } from "@/lib/utils";
 import type { ImmichPerson } from "@/lib/immich/types";
 
@@ -27,7 +32,7 @@ type FaceNameBoxProps = {
   showLabel?: boolean;
   /** Keep name chip visible without hover (e.g. preview modal). */
   alwaysShowLabel?: boolean;
-  /** Shown when unlinked and name empty (default Unnamed). */
+  /** Shown when this face has no person (default Unnamed). A linked person with a blank name shows P- plus the last four characters of the person id instead. */
   unlinkedPlaceholder?: string;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
@@ -220,7 +225,10 @@ export function FaceNameBox({
     }
   }, [name]);
 
-  const label = name.trim() || unlinkedPlaceholder;
+  const storedName = name.trim();
+  const label =
+    storedName ||
+    (personId ? anonymousPersonCode(personId) : unlinkedPlaceholder);
   const placement = chipPlacement(style);
   const hitSlop = hitSlopClass(style);
   const isLinked = Boolean(personId);
@@ -272,7 +280,19 @@ export function FaceNameBox({
     setSelected(false);
     onSelectedChange?.(false);
     setEditingState(false);
-    router.push(`/people?personId=${encodeURIComponent(id)}`);
+    router.push(`/curator/people?personId=${encodeURIComponent(id)}`);
+  };
+
+  const openInPeople = () => {
+    if (personIdRef.current) {
+      openPerson();
+      return;
+    }
+    clearClickTimer();
+    setSelected(false);
+    onSelectedChange?.(false);
+    setEditingState(false);
+    router.push(peopleFacePageHref(faceId));
   };
 
   const runUnlink = async () => {
@@ -452,6 +472,26 @@ export function FaceNameBox({
       </Button>
     ) : null;
 
+  const detailsButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      className="size-5 shrink-0 text-muted-foreground hover:text-foreground"
+      title={isLinked ? "Open this person" : "Open this face"}
+      aria-label={isLinked ? "Open this person" : "Open this face"}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openInPeople();
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      <ScanFaceIcon className="size-3.5" />
+    </Button>
+  );
+
   const handleRootClick = (e: MouseEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
@@ -564,12 +604,16 @@ export function FaceNameBox({
           >
             {unlinkButton}
             {deleteButton}
+            {isLinked && personId && assetId ? (
+              <GrampsLinkedFaceControls personId={personId} assetId={assetId} />
+            ) : null}
             {isLinked ? (
               <input
                 ref={inputRef}
                 autoFocus
                 value={draft}
                 disabled={saving}
+                placeholder={storedName ? undefined : label}
                 aria-label={`Edit name for ${label}`}
                 title={error ?? "Enter to save, Esc to cancel"}
                 style={{ width: fieldWidth(draft || label) }}
@@ -633,6 +677,7 @@ export function FaceNameBox({
                 }}
               />
             )}
+            {detailsButton}
           </div>
         ) : showChipContents ? (
           <div
@@ -644,6 +689,9 @@ export function FaceNameBox({
           >
             {unlinkButton}
             {deleteButton}
+            {isLinked && personId && assetId ? (
+              <GrampsLinkedFaceControls personId={personId} assetId={assetId} />
+            ) : null}
             <button
               type="button"
               className={cn(
@@ -666,6 +714,7 @@ export function FaceNameBox({
             >
               {label}
             </button>
+            {detailsButton}
           </div>
         ) : null}
         </div>

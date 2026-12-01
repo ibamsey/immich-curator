@@ -170,7 +170,7 @@ export function AlbumDetailPanel({
         ) : (
           <p className="text-xs text-destructive">
             Set{" "}
-            <Link href="/admin" className="underline">
+            <Link href="/curator/admin" className="underline">
               CURATOR_OPERATOR_EMAIL
             </Link>
           </p>

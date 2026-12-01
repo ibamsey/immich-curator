@@ -10,6 +10,12 @@ Durable decisions for immich-curator. Format inspired by [Michael Nygard’s ADR
 | [0002](./0002-curator-operator-and-target.md) | Curator operator and target (configurable users) | Accepted |
 | [0003](./0003-tech-stack-and-engineering-practices.md) | Tech stack and engineering practices (agents) | Accepted |
 | [0004](./0004-computed-asset-metadata-fields.md) | Computed asset metadata fields | Accepted |
+| [0005](./0005-two-spas-path-prefixes.md) | Two SPAs, path prefixes, nginx landing | Accepted |
+| [0006](./0006-gateway-auth-vs-immich-actor.md) | Google gateway vs Immich target actor | Accepted |
+| [0007](./0007-gramps-immich-integration.md) | Gramps and Immich integration | Accepted |
+| [0008](./0008-mcp-server.md) | LAN MCP server for Immich and Gramps | Accepted |
+| [0009](./0009-deduction-indexes-and-ledger.md) | Deduction indexes and ledger storage | Accepted |
+| [0010](./0010-readonly-immich-face-search.md) | Read-only Immich `face_search` for embedding distances | Accepted |
 | [0000](./0000-template.md) | ADR template | — |
 
 ## Workflow

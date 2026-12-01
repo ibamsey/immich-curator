@@ -9,6 +9,7 @@ import {
 import type { GridAsset } from "@/lib/assets/grid-asset";
 import { tagPath } from "@/lib/immich/tag-policy";
 import { immichCaptureDateKey } from "@/lib/immich/captured-datetime";
+import { personDisplayName } from "@/lib/people/anonymous-person-label";
 
 export function getGridFieldValue(
   asset: GridAsset,
@@ -33,7 +34,7 @@ export function getGridFieldValue(
     case "tags":
       return asset.tags?.[0] ? tagPath(asset.tags[0]) : "";
     case "people":
-      return asset.people?.[0]?.name ?? "Unnamed";
+      return personDisplayName(asset.people?.[0], "Unnamed");
     case "month": {
       const d = asset.localDateTime || asset.fileCreatedAt;
       if (!d) return "";

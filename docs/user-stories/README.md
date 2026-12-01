@@ -1,6 +1,6 @@
 # User stories
 
-Narrative requirements from the perspective of **Geoff** (domain expert) and **Ian** (technical curator).
+Narrative requirements from the perspective of **Geoff** (domain expert) and **Ian** (technical curator) for **Curator**. Reviewer stories live in [reviewer/](./reviewer/). Gramps/Immich integration stories live in [gramps-integration/](./gramps-integration/) (`G-US-NNN`). Deduction stories live in [deduction/](./deduction/) (`D-US-NNN`). Those folders are not listed in the table below.
 
 ## Template
 
@@ -32,6 +32,7 @@ Links to UC/DES/ADR when they exist
 | [US-003](./US-003-people-unlink-face.md) | Unlink mistaken face assignments in People RHS |
 | [US-004](./US-004-review-duplicate-photos.md) | Review Immich duplicate asset groups on `/duplicates` |
 | [US-005](./US-005-edit-image-in-preview-modal.md) | Crop / rotate / tone in full-screen preview |
+| [US-006](./US-006-find-person-from-cursor.md) | Find a person in Immich and Gramps from Cursor |
 
-Add further stories when new actors or tools appear (e.g. public links, bulk export).
+Add further **Curator** stories here. Do not list Reviewer stories in this index — use [reviewer/](./reviewer/). Do not list Gramps integration stories here — use [gramps-integration/](./gramps-integration/). Do not list Deduction stories here — use [deduction/](./deduction/).
 

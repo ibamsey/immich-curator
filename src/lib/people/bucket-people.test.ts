@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bucketPeople,
+  peopleFacePageHref,
   peoplePageHref,
   peopleTabForSelection,
   personIsNamed,
@@ -44,9 +45,19 @@ describe("peopleTabForSelection", () => {
 
 describe("peoplePageHref", () => {
   it("omits the tab param on People and keeps a person id", () => {
-    expect(peoplePageHref("people", "abc")).toBe("/people?personId=abc");
-    expect(peoplePageHref("faces", null)).toBe("/people?tab=faces");
-    expect(peoplePageHref("duplicates", null)).toBe("/people?tab=duplicates");
-    expect(peoplePageHref("people", null)).toBe("/people");
+    expect(peoplePageHref("people", "abc")).toBe("/curator/people?personId=abc");
+    expect(peoplePageHref("faces", null)).toBe("/curator/people?tab=faces");
+    expect(peoplePageHref("duplicates", null)).toBe(
+      "/curator/people?tab=duplicates",
+    );
+    expect(peoplePageHref("people", null)).toBe("/curator/people");
+  });
+});
+
+describe("peopleFacePageHref", () => {
+  it("opens the Faces tab with that face selected", () => {
+    expect(peopleFacePageHref("face-1")).toBe(
+      "/curator/people?tab=faces&faceId=face-1",
+    );
   });
 });

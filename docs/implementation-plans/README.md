@@ -49,5 +49,14 @@ Create `IP-YYYY-MM-DD-slug.md`:
 | [IP-2026-11-06-duplicates-merge-and-face-dnd.md](./IP-2026-11-06-duplicates-merge-and-face-dnd.md) | Duplicates tab: merge selection + face unlink/DnD | Done |
 | [IP-2026-11-06-cache-components-navigation.md](./IP-2026-11-06-cache-components-navigation.md) | Cache Components: Suspense, URL data, `connection()` | Done |
 | [IP-2026-11-09-modal-face-geometry.md](./IP-2026-11-09-modal-face-geometry.md) | Face bbox edit + add face in image edit modal | Implemented |
+| [IP-2026-11-19-reviewer-spa.md](./IP-2026-11-19-reviewer-spa.md) | Reviewer SPA + `/curator` prefix + Bamsey Google gateway | In progress |
+| [IP-2026-11-20-gramps-person-record.md](./IP-2026-11-20-gramps-person-record.md) | G-US-001 person linking | Done |
+| [IP-2026-11-20-link-existing-people.md](./IP-2026-11-20-link-existing-people.md) | Link an existing Immich person to an existing Gramps person | Done |
+| [IP-2026-11-21-mcp-find-people.md](./IP-2026-11-21-mcp-find-people.md) | LAN MCP server and `find_people` | Done |
+| [IP-2026-11-21-mcp-deduction-tools.md](./IP-2026-11-21-mcp-deduction-tools.md) | MCP deduction tools (tiers 1 and 2) | In progress |
+| [IP-2026-11-21-investigations-crud.md](./IP-2026-11-21-investigations-crud.md) | Investigations card CRUD in Curator | Done |
+| [IP-2026-11-21-duplicates-metadata-on-cards.md](./IP-2026-11-21-duplicates-metadata-on-cards.md) | Duplicate cards: description, faces, merge before delete | Done |
+| [IP-2026-11-21-find-similar-faces.md](./IP-2026-11-21-find-similar-faces.md) | Find similar faces (read-only Immich `face_search`) | Done |
+| [IP-2026-11-21-investigation-findings.md](./IP-2026-11-21-investigation-findings.md) | Investigation refs, sessions, and findings view | Done |
 
 Suggested first plan: `IP-*-immich-api-client-and-album-list` after UC for album queue exists.

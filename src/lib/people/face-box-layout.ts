@@ -1,4 +1,5 @@
 import type { ImmichAssetFace } from "@/lib/immich/types";
+import { personDisplayName } from "@/lib/people/anonymous-person-label";
 
 /**
  * Face box coordinate pipeline (Immich → screen):
@@ -244,9 +245,7 @@ export function objectCoverFaceBox(
 }
 
 export function faceDisplayLabel(face: ImmichAssetFace): string {
-  const name = face.person?.name?.trim();
-  if (name) return name;
-  return "Unnamed";
+  return personDisplayName(face.person, "Unnamed");
 }
 
 function pixelRectArea(p: FaceBoxPixels): number {

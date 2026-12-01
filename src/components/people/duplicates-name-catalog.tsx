@@ -15,6 +15,7 @@ import { isoDateToDisplay } from "@/components/people/dob-input";
 import type { ImmichPerson } from "@/lib/immich/types";
 import type { PersonFacePanelRow } from "@/lib/people/person-face-panel-row";
 import type { UnassignedFace } from "@/lib/people/unassigned-face";
+import { personDisplayName } from "@/lib/people/anonymous-person-label";
 import type { NameSimilarityGroup } from "@/lib/people/name-similarity-groups";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -152,7 +153,7 @@ function PersonDuplicateColumn({
   onFaceStripDragOver: (e: DragEvent) => void;
   onFaceStripDrop: (e: DragEvent) => void;
 }) {
-  const displayName = person.name?.trim() || "Unnamed";
+  const displayName = personDisplayName(person);
   const dob =
     person.birthDate != null && person.birthDate !== ""
       ? isoDateToDisplay(person.birthDate)
@@ -649,7 +650,7 @@ function DuplicateGroupSection({
               <span className="mr-1 inline-flex min-w-[1.5rem] items-center justify-center rounded bg-primary/15 px-1 font-semibold tabular-nums text-foreground">
                 1
               </span>
-              {survivorPreview.name?.trim() || "Unnamed"}
+              {personDisplayName(survivorPreview)}
             </p>
             {sourcePreview.length > 0 ? (
               <div>
@@ -663,7 +664,7 @@ function DuplicateGroupSection({
                         <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded bg-muted px-1 font-semibold tabular-nums text-foreground">
                           {orderNum}
                         </span>
-                        <span>{p?.name?.trim() || "Unnamed"}</span>
+                        <span>{personDisplayName(p, "Unnamed")}</span>
                       </li>
                     );
                   })}

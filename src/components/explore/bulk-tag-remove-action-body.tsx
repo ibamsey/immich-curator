@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   partitionCommonTags,
   tagsInCommon,
@@ -17,18 +17,16 @@ import type { AssetTagSummary } from "@/lib/immich/asset-tag-summaries";
 export function BulkTagRemoveActionBody({
   assetIds,
   onDone,
+  refreshKey,
 }: MultiAssetActionBodyProps) {
   const [pendingTagId, setPendingTagId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [tagSnapshots, setTagSnapshots] = useState<AssetTagSummary[]>([]);
-  const [loadingTags, setLoadingTags] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
+  const [loadingTags, setLoadingTags] = useState(true);
 
-  const loadTags = useCallback(() => {
+  useEffect(() => {
     let cancelled = false;
-    setLoadingTags(true);
-    setError(null);
     void fetch("/api/immich/assets/bulk-tags", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -45,6 +43,7 @@ export function BulkTagRemoveActionBody({
           setTagSnapshots([]);
           return;
         }
+        setError(null);
         setTagSnapshots(data.assets ?? []);
       })
       .catch(() => {
@@ -59,11 +58,7 @@ export function BulkTagRemoveActionBody({
     return () => {
       cancelled = true;
     };
-  }, [assetIds]);
-
-  useEffect(() => {
-    return loadTags();
-  }, [loadTags, reloadKey]);
+  }, [assetIds, refreshKey]);
 
   const commonTags = useMemo(
     () => tagsInCommon(tagSnapshots),
@@ -85,7 +80,6 @@ export function BulkTagRemoveActionBody({
         return;
       }
       setNotice(partialUpdateNotice(assetIds, data.results));
-      setReloadKey((k) => k + 1);
       onDone();
     } catch {
       setError("Could not remove tag");

@@ -1,0 +1,18 @@
+[Unit]
+Description=immich-curator MCP (LAN HTTP)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=/home/ian/immich-curator
+Environment=NODE_ENV=production
+Environment=PATH=/home/ian/.nvm/versions/node/v20.19.5/bin:/usr/bin:/bin
+ExecStart=/home/ian/.nvm/versions/node/v20.19.5/bin/node --conditions=react-server --env-file=.env.local --import ./src/mcp/preload.mjs --import tsx src/mcp/http.ts
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

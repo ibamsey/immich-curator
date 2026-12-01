@@ -59,6 +59,20 @@ import { EditImageFacesOverlay } from "@/components/grid/edit-image-faces-overla
 import { displayRectIsUsable } from "@/components/people/display-rect-editor";
 import { normalizeAssetDetail } from "@/lib/assets/grid-asset";
 
+const ROTATION_FINE_STEP = 0.1;
+const ROTATION_COARSE_STEP = 1;
+
+function roundRotationDeg(deg: number): number {
+  return Math.round(deg * 10) / 10;
+}
+
+/** Any angle mapped to [-180, 180] for slider and number field. */
+function rotationDegForUi(deg: number): number {
+  let d = ((deg % 360) + 360) % 360;
+  if (d > 180) d -= 360;
+  return roundRotationDeg(d);
+}
+
 /** Minimal fields for loading original + labeling; matches `GridAsset` subset. */
 export type AssetPreviewTarget = {
   id: string;
@@ -286,10 +300,9 @@ export function AssetPreviewModal({
     null,
   );
   const [cropToolActive, setCropToolActive] = useState(false);
-  const [rotationQuarters, setRotationQuarters] = useState(0);
-  /** Continuous rotation in addition to quarter turns (degrees). */
-  const [freeRotationDeg, setFreeRotationDeg] = useState(0);
-  const cropRotationDeg = rotationQuarters * 90 + freeRotationDeg;
+  /** Image rotation in degrees (0.1° precision); includes 90° steps and fine straighten. */
+  const [rotationDeg, setRotationDeg] = useState(0);
+  const cropRotationDeg = rotationDeg;
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const prevCropRotationRef = useRef(0);
   const [brightness, setBrightness] = useState(100);
@@ -432,8 +445,7 @@ export function AssetPreviewModal({
     setCropImageUrl(null);
     setNaturalSize(null);
     setCropToolActive(false);
-    setRotationQuarters(0);
-    setFreeRotationDeg(0);
+    setRotationDeg(0);
     setCroppedAreaPixels(null);
     prevCropRotationRef.current = 0;
     setBrightness(100);
@@ -726,16 +738,14 @@ export function AssetPreviewModal({
       naturalSize.h,
       cropRotationDeg,
     );
-    if (rotationQuarters % 4 !== 0) return true;
-    if (Math.abs(freeRotationDeg) > 0.05) return true;
+    if (Math.abs(rotationDeg) > 0.05) return true;
     if (brightness !== 100 || contrast !== 100) return true;
     return !isFullFramePixels(croppedAreaPixels, rw, rh);
   }, [
     croppedAreaPixels,
     cropRotationDeg,
     naturalSize,
-    rotationQuarters,
-    freeRotationDeg,
+    rotationDeg,
     brightness,
     contrast,
   ]);
@@ -1398,8 +1408,7 @@ export function AssetPreviewModal({
   }, [resetEditState]);
 
   const revertEdits = useCallback(() => {
-    setRotationQuarters(0);
-    setFreeRotationDeg(0);
+    setRotationDeg(0);
     setBrightness(100);
     setContrast(100);
     setCropToolActive(false);
@@ -1499,7 +1508,7 @@ export function AssetPreviewModal({
 
   const footerHelp = editMode
     ? cropToolActive
-      ? "Crop: drag on the image to draw a rectangle · drag inside to move · drag handles to resize · Rotate and sliders apply to the full image (rotate first, then crop on save)."
+      ? "Crop: drag on the image to draw a rectangle · drag inside to move · drag handles to resize · Set angle with ±0.1° / ±1° or the slider (+90° for quarter turns); brightness/contrast apply on save."
       : "Crop, rotate, and brightness — save when done. Adjust face rectangles in the normal preview (close Edit or choose Done editing)."
     : faceToolCaptureActive
       ? "Drag handles to resize the face box · save or cancel on the toolbar chip · Esc closes the modal"
@@ -1591,10 +1600,10 @@ export function AssetPreviewModal({
                       size="sm"
                       variant="outline"
                       onClick={() =>
-                        setRotationQuarters((q) => (q + 1) % 4)
+                        setRotationDeg((d) => roundRotationDeg(d + 90))
                       }
                     >
-                      Rotate 90°
+                      +90°
                     </Button>
                     <Button
                       type="button"
@@ -1619,24 +1628,95 @@ export function AssetPreviewModal({
                     </Button>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <label className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                      Angle
+                    <div
+                      className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground"
+                      role="group"
+                      aria-label="Rotation"
+                    >
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-1.5 text-[11px]"
+                        onClick={() =>
+                          setRotationDeg((d) =>
+                            roundRotationDeg(d - ROTATION_COARSE_STEP),
+                          )
+                        }
+                      >
+                        −1°
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-1.5 text-[11px]"
+                        onClick={() =>
+                          setRotationDeg((d) =>
+                            roundRotationDeg(d - ROTATION_FINE_STEP),
+                          )
+                        }
+                      >
+                        −0.1°
+                      </Button>
+                      <input
+                        type="number"
+                        min={-180}
+                        max={180}
+                        step={ROTATION_FINE_STEP}
+                        value={rotationDegForUi(rotationDeg)}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          if (raw === "" || raw === "-") return;
+                          const n = Number(raw);
+                          if (Number.isFinite(n)) {
+                            setRotationDeg(roundRotationDeg(n));
+                          }
+                        }}
+                        className="h-7 w-16 rounded-md border border-input bg-background px-1.5 text-center text-xs tabular-nums text-foreground"
+                        aria-label="Rotation in degrees"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-1.5 text-[11px]"
+                        onClick={() =>
+                          setRotationDeg((d) =>
+                            roundRotationDeg(d + ROTATION_FINE_STEP),
+                          )
+                        }
+                      >
+                        +0.1°
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-1.5 text-[11px]"
+                        onClick={() =>
+                          setRotationDeg((d) =>
+                            roundRotationDeg(d + ROTATION_COARSE_STEP),
+                          )
+                        }
+                      >
+                        +1°
+                      </Button>
                       <input
                         type="range"
                         min={-180}
                         max={180}
-                        step={0.5}
-                        value={freeRotationDeg}
+                        step={ROTATION_FINE_STEP}
+                        value={rotationDegForUi(rotationDeg)}
                         onChange={(e) =>
-                          setFreeRotationDeg(Number(e.target.value))
+                          setRotationDeg(
+                            roundRotationDeg(Number(e.target.value)),
+                          )
                         }
-                        className="w-28 min-w-[5rem] sm:w-32"
-                        title="Free rotation in degrees (adds to 90° steps)"
+                        className="w-24 min-w-[4.5rem] sm:w-28"
+                        title="Fine rotation (−180° to 180°, 0.1° steps)"
                       />
-                      <span className="w-8 shrink-0 tabular-nums">
-                        {Math.round(freeRotationDeg)}°
-                      </span>
-                    </label>
+                    </div>
                     <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       Brightness
                       <input

@@ -54,6 +54,7 @@ type PeopleWorkspaceProps = {
   loadError: string | null;
   initialTab?: PeopleTab;
   initialSelectedPersonId?: string | null;
+  initialFaceId?: string | null;
 };
 
 function sortPeople(people: ImmichPerson[]): ImmichPerson[] {
@@ -75,6 +76,7 @@ export function PeopleWorkspace({
   loadError,
   initialTab = "people",
   initialSelectedPersonId = null,
+  initialFaceId = null,
 }: PeopleWorkspaceProps) {
   const router = useRouter();
   const [people, setPeople] = useState(initialPeople);
@@ -255,6 +257,25 @@ export function PeopleWorkspace({
     });
   }, [initialSelectedPersonId, loadError, onSelectPerson, people]);
 
+  const faceDeepLinkHandled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialFaceId || faceDeepLinkHandled.current === initialFaceId || loadError) {
+      return;
+    }
+    if (tab !== "faces") {
+      setTab("faces");
+      return;
+    }
+    if (detectionsLoading || !detectionsRequested.current) return;
+    faceDeepLinkHandled.current = initialFaceId;
+    const face = detections.find((item) => item.id === initialFaceId);
+    if (!face) return;
+    startTransition(() => {
+      setSelection({ kind: "face", faceId: face.id, assetId: face.assetId });
+      setPanelOpen(true);
+    });
+  }, [detections, detectionsLoading, initialFaceId, loadError, tab]);
+
   useEffect(() => {
     if (tab !== "faces" || detectionsRequested.current || loadError) return;
     detectionsRequested.current = true;
@@ -380,7 +401,7 @@ export function PeopleWorkspace({
     (assetId: string, albumId: string | null) => {
       const params = new URLSearchParams({ assetId });
       if (albumId) params.set("albumId", albumId);
-      router.push(`/explore?${params.toString()}`);
+      router.push(`/curator/explore?${params.toString()}`);
     },
     [router],
   );
@@ -457,7 +478,7 @@ export function PeopleWorkspace({
       connectionOk={shell.connectionOk}
       headerTitle="People"
       headerSubtitle={subtitle}
-      panelTitle="Person"
+      panelTitle={selection?.kind === "face" ? "Face" : "Person"}
       panelOpen={panelOpen}
       onPanelOpenChange={(open) => {
         setPanelOpen(open);

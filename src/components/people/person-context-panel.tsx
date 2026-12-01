@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { QueryableAssetGridSection } from "@/components/grid/queryable-asset-grid-section";
 import { AssetFacesSection } from "@/components/people/asset-faces-section";
+import { PersonGrampsPanel } from "@/components/people/person-gramps-panel";
 import { PersonLinkedFacesSection } from "@/components/people/person-linked-faces-section";
 import type { ImmichPerson } from "@/lib/immich/types";
 import type { UnassignedFace } from "@/lib/people/unassigned-face";
 import type { PersonRhsPanelView } from "@/lib/people/person-rhs-panel";
 import type { LinkedFacePeek } from "@/lib/people/linked-face-peek";
+import { personDisplayName } from "@/lib/people/anonymous-person-label";
 import { cn } from "@/lib/utils";
 
 type PersonContextPanelProps = {
@@ -58,13 +60,15 @@ function PersonContextPanelBody({
     <div className="flex min-h-0 flex-1 flex-col gap-0">
       <div className="-mx-4 shrink-0 space-y-2 border-b border-border/60 bg-card px-4 pb-3">
         <div>
-          <p className="text-sm font-medium">{person.name || "Unnamed"}</p>
+          <p className="text-sm font-medium">{personDisplayName(person)}</p>
           <p className="text-xs text-muted-foreground">
             {panelView === "faces"
               ? "Faces linked to this person in Immich (shared scope)"
-              : photoTotal != null
-                ? `${photoTotal} photo${photoTotal === 1 ? "" : "s"} in shared albums`
-                : "Photos in shared albums"}
+              : panelView === "gramps"
+                ? "Gramps person and the photos attached to that record"
+                : photoTotal != null
+                  ? `${photoTotal} photo${photoTotal === 1 ? "" : "s"} in shared albums`
+                  : "Photos in shared albums"}
           </p>
         </div>
         <div
@@ -76,6 +80,7 @@ function PersonContextPanelBody({
             [
               ["photos", "Photos"],
               ["faces", "Linked faces"],
+              ["gramps", "Gramps"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -124,6 +129,8 @@ function PersonContextPanelBody({
               }}
             />
           </>
+        ) : panelView === "gramps" ? (
+          <PersonGrampsPanel person={person} />
         ) : (
           <PersonLinkedFacesSection
             person={person}

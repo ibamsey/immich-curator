@@ -9,15 +9,17 @@ import {
   Users,
   Images,
   Copy,
+  HatGlasses,
   Settings,
 } from "lucide-react";
 
 const navItems = [
-  { href: "/explore", label: "Explore", icon: Compass },
-  { href: "/people", label: "People", icon: Users },
-  { href: "/locations", label: "Locations", icon: MapPin },
-  { href: "/albums", label: "Albums", icon: Images },
-  { href: "/duplicates", label: "Duplicates", icon: Copy },
+  { href: "/curator/explore", label: "Explore", icon: Compass },
+  { href: "/curator/people", label: "People", icon: Users },
+  { href: "/curator/investigations", label: "Investigations", icon: HatGlasses },
+  { href: "/curator/locations", label: "Locations", icon: MapPin },
+  { href: "/curator/albums", label: "Albums", icon: Images },
+  { href: "/curator/duplicates", label: "Duplicates", icon: Copy },
 ] as const;
 
 type SideNavProps = {
@@ -40,7 +42,9 @@ export function SideNav({ targetEmail, connectionOk }: SideNavProps) {
           const active =
             pathname === href || pathname.startsWith(`${href}/`);
           const prefetchUrlData =
-            href === "/explore" || href === "/people";
+            href === "/curator/explore" ||
+            href === "/curator/people" ||
+            href === "/curator/investigations";
           return (
             <Link
               key={href}
@@ -74,7 +78,7 @@ export function SideNav({ targetEmail, connectionOk }: SideNavProps) {
           </p>
         ) : null}
         <Link
-          href="/admin"
+          href="/curator/admin"
           className="mt-2 inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
         >
           <Settings className="size-3.5" />

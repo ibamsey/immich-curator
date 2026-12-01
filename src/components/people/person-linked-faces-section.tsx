@@ -8,6 +8,7 @@ import type { ImmichPerson } from "@/lib/immich/types";
 import type { UnassignedFace } from "@/lib/people/unassigned-face";
 import type { PersonFacePanelRow } from "@/lib/people/person-face-panel-row";
 import { preloadAssetOriginals } from "@/lib/people/preload-asset-originals";
+import { personDisplayName } from "@/lib/people/anonymous-person-label";
 import type { LinkedFacePeek } from "@/lib/people/linked-face-peek";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -229,7 +230,7 @@ export function PersonLinkedFacesSection({
     }
   }, [confirmLinkRow, person.id, onPersonUpdated, onFaceLinked, loadLinkedRows]);
 
-  const personDisplay = person.name?.trim() || "this person";
+  const personDisplay = personDisplayName(person, "this person");
 
   const linkedCountByAsset = useMemo(() => {
     const map = new Map<string, number>();

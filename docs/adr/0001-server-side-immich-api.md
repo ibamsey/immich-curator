@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-03
 - **Deciders:** Ian (operator), product intent Poundsgate sidecar
+- **Amended by:** [ADR-0010](./0010-readonly-immich-face-search.md) (read-only `face_search` for embedding distances; HTTP remains the rule for every other Immich call)
 
 ## Context
 
@@ -14,6 +15,7 @@ immich-curator must edit **curator target** assets (description, tags, location,
 2. Configure `IMMICH_SERVER_URL` and `IMMICH_API_KEY` (target user) in `.env.local`, never `NEXT_PUBLIC_*`.
 3. Optional default album scope: `CURATOR_DEFAULT_ALBUM_ID` ([UC-012](../use-cases/UC-012-configure-curator-identity.md)).
 4. App hosted LAN-only on dartmoor; firewall/reverse proxy is an ops concern outside this repo.
+5. **Exception ([ADR-0010](./0010-readonly-immich-face-search.md)):** a dedicated read-only Postgres role may `SELECT` Immich `face_search` for cosine distances. All other Immich access stays on this HTTP path.
 
 ## Consequences
 

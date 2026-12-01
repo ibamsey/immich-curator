@@ -1,6 +1,8 @@
 import {
   ImmichApiError,
+  type ImmichActor,
   immichFetchOperator,
+  immichFetchTarget,
   immichJsonOperator,
   immichJsonTarget,
 } from "@/lib/immich/client";
@@ -48,6 +50,7 @@ export async function createAssetComment(
   albumId: string,
   assetId: string,
   comment: string,
+  actor: ImmichActor = "operator",
 ): Promise<ImmichActivity> {
   const trimmed = comment.trim();
   if (!trimmed) {
@@ -59,7 +62,8 @@ export async function createAssetComment(
     type: "comment" as const,
     comment: trimmed,
   };
-  const res = await immichFetchOperator("/api/activities", {
+  const fetchFn = actor === "target" ? immichFetchTarget : immichFetchOperator;
+  const res = await fetchFn("/api/activities", {
     method: "POST",
     body: JSON.stringify(body),
   });

@@ -35,11 +35,12 @@ If the user asks for code without docs, prefer creating minimal story + plan stu
 - **ADR-0003:** [Tech stack and engineering practices](./docs/adr/0003-tech-stack-and-engineering-practices.md)—follow **latest stable practices** for that stack; keep architecture **simple**; **one code path** per concern; **token-based** central theme; prefer **typed libraries** over custom code; **proportionate TDD**. Read ADR-0003 before non-trivial implementation.
 - Immich server on dartmoor: `http://127.0.0.1:2283` (see `.env.example`).
 - Ops sibling repo: [`../immich`](../immich) (imports, keys, server docs).
+- **MCP:** LAN HTTP server on `0.0.0.0:3020` ([ADR-0008](./docs/adr/0008-mcp-server.md), [ADR-0009](./docs/adr/0009-deduction-indexes-and-ledger.md), [ADR-0010](./docs/adr/0010-readonly-immich-face-search.md)). Cursor uses `http://10.0.2.77:3020/mcp` with `CURATOR_MCP_TOKEN`. Tools call the existing Immich and Gramps modules, plus a read-only Immich `face_search` role for embedding distances. Register new tools in `src/mcp/server.ts`. `npm run mcp` is the same process. Do not commit the token, API keys, or `IMMICH_FACE_SEARCH_DATABASE_URL`. Deduction tools (tiers 1–2): [IP-2026-11-21-mcp-deduction-tools](./docs/implementation-plans/IP-2026-11-21-mcp-deduction-tools.md). Face distances: [IP-2026-11-21-find-similar-faces](./docs/implementation-plans/IP-2026-11-21-find-similar-faces.md).
 
 ## Code conventions
 
 - Minimize scope; match existing patterns in `src/`.
-- **Cache Components / instant navigation:** read [`.cursor/skills/immich-curator-cache-components/SKILL.md`](./.cursor/skills/immich-curator-cache-components/SKILL.md) before changing `src/app/(app)/` routes—Suspense, `*-data.tsx`, URL promises, `connection()` only inside data children; with **`searchParams` + `instant = true`**, keep `page.tsx` **sync** and load shell in `*-data.tsx`.
+- **Cache Components / instant navigation:** read [`.cursor/skills/immich-curator-cache-components/SKILL.md`](./.cursor/skills/immich-curator-cache-components/SKILL.md) before changing `src/app/curator/` or `src/app/reviewer/` routes—Suspense, `*-data.tsx`, URL promises, `connection()` only inside data children; with **`searchParams` + `instant = true`**, keep `page.tsx` **sync** and load shell in `*-data.tsx`.
 - Prefer Route Handlers under `src/app/api/` for Immich proxy endpoints.
 - Do not commit `.env.local` or API keys.
 - Full stack list, styling rules, testing guidance, and **no native alert/confirm**: **ADR-0003**.
@@ -66,7 +67,7 @@ immich-curator runs as a **user systemd unit** (enabled at login):
 - Unit: `~/.config/systemd/user/immich-curator.service` (source: [`scripts/systemd/immich-curator.service`](./scripts/systemd/immich-curator.service))
 - **After code changes (production path):** `npm run build && systemctl --user restart immich-curator` — **run this in the agent session as soon as app code changes land** when validating the deployed service (no “pull first” or “you run it” handoff unless the shell is blocked or restart is not permitted).
 - Status: `systemctl --user status immich-curator`
-- LAN: `http://<host>:3000/explore` (binds `0.0.0.0:3000`)
+- LAN: `http://<host>:3000/curator/explore` (binds `0.0.0.0:3000`); Reviewer: `/reviewer`
 
 When implementing or verifying against **production**, **ensure the systemd service is running** (restart after build if you changed app code). Do not leave a stray manual `next start` on other ports unless debugging.
 
@@ -74,7 +75,7 @@ Boot without login: `loginctl enable-linger ian` (optional).
 
 ## Verification
 
-- **Development:** `npm run lint`; with **`npm run dev` running**, curl or open the dev base URL (e.g. `http://127.0.0.1:3000/api/immich/health` or `/explore`, or the alternate port if you used `-p`).
+- **Development:** `npm run lint`; with **`npm run dev` running**, curl or open the dev base URL (e.g. `http://127.0.0.1:3000/api/immich/health` or `/curator/explore`, or the alternate port if you used `-p`).
 - **Production / systemd:** `npm run lint`, `npm run build`, then **`systemctl --user restart immich-curator` in the same session**. Do not stop at “deploy notes” for the user—execute the build and restart yourself when that path applies.
 - **Optional E2E:** `npm run test:e2e` runs Playwright against the dev server; on Linux you need Chromium plus system libraries (`playwright install` + usually `sudo playwright install-deps chromium`). See [`e2e/README.md`](./e2e/README.md).
 

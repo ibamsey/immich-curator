@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { TreePine } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { GRAMPS_LINKS_CHANGED } from "@/lib/gramps/link-changed";
 import { personThumbnailPath } from "@/lib/immich/person-thumbnail-path";
 import { PersonIdentityEditor } from "@/components/people/person-identity-editor";
 import type { ImmichPerson } from "@/lib/immich/types";
+import { personDisplayName } from "@/lib/people/anonymous-person-label";
 
 type PersonCatalogGridProps = {
   people: ImmichPerson[];
@@ -38,6 +41,7 @@ function PersonCatalogTile({
   onPersonMerged,
   cataloguePeople,
   sharedPhotoCount,
+  grampsLinked,
 }: {
   person: ImmichPerson;
   selected: boolean;
@@ -46,6 +50,7 @@ function PersonCatalogTile({
   onPersonMerged?: (removedPersonId: string, survivor: ImmichPerson) => void;
   cataloguePeople: ImmichPerson[];
   sharedPhotoCount?: number;
+  grampsLinked: boolean;
 }) {
   return (
     <div
@@ -64,10 +69,19 @@ function PersonCatalogTile({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={personThumbnailPath(person.id)}
-          alt={person.name || "Person"}
+          alt={personDisplayName(person, "Person")}
           loading="lazy"
           className="size-full object-cover"
         />
+        {grampsLinked ? (
+          <span
+            className="absolute left-0.5 top-0.5 z-10 flex size-5 items-center justify-center rounded-sm bg-background/90 text-foreground shadow"
+            title="Linked to Gramps"
+          >
+            <TreePine className="size-3" aria-hidden />
+            <span className="sr-only">Linked to Gramps</span>
+          </span>
+        ) : null}
         {sharedPhotoCount != null ? (
           <SharedPhotoCountBadge count={sharedPhotoCount} />
         ) : null}
@@ -96,6 +110,28 @@ export function PersonCatalogGrid({
   emptyMessage = "No people found on assets in albums shared with the operator. Share an album from Albums first.",
   assetCountByPerson = {},
 }: PersonCatalogGridProps) {
+  const [linkedIds, setLinkedIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      fetch("/api/gramps/links/ids")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { personIds?: string[] } | null) => {
+          if (!cancelled) setLinkedIds(new Set(data?.personIds ?? []));
+        })
+        .catch(() => {
+          if (!cancelled) setLinkedIds(new Set());
+        });
+    };
+    load();
+    window.addEventListener(GRAMPS_LINKS_CHANGED, load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(GRAMPS_LINKS_CHANGED, load);
+    };
+  }, []);
+
   useEffect(() => {
     if (!selectedId) return;
     const el = document.getElementById(`person-catalog-${selectedId}`);
@@ -125,6 +161,7 @@ export function PersonCatalogGrid({
           onPersonMerged={onPersonMerged}
           cataloguePeople={cataloguePeople ?? people}
           sharedPhotoCount={assetCountByPerson[person.id]}
+          grampsLinked={linkedIds.has(person.id)}
         />
       ))}
     </div>

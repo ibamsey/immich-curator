@@ -39,3 +39,6 @@ UX, API integration, and component architecture. Written after use cases, before
 | [DES-005](./DES-005-people-catalogue-and-panel.md) | People catalogue + asset panel | Accepted |
 | [DES-006](./DES-006-asset-grid-query-bar.md) | Asset grid filter/sort/group | Accepted |
 | [DES-007](./DES-007-tag-editor.md) | Tag editor (writes as the target) | Accepted |
+| [DES-009](./DES-009-duplicate-metadata-merge.md) | Duplicate cards: description, faces, merge before delete | Accepted |
+
+Reviewer designs: [reviewer/](./reviewer/). Gramps integration designs: [gramps-integration/](./gramps-integration/) (`G-DES-001`, `G-DES-002`). Deduction designs (identifying people with the MCP server): [deduction/](./deduction/) (`D-DES-001`–`D-DES-010`).

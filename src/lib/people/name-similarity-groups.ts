@@ -26,7 +26,7 @@ export function normalizeSortedTokens(name: string): string {
   return parts.join(" ");
 }
 
-function levenshtein(a: string, b: string): number {
+export function levenshtein(a: string, b: string): number {
   if (a === b) return 0;
   const m = a.length;
   const n = b.length;

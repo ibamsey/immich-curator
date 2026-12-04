@@ -21,6 +21,8 @@ import type { GridQuery, GridQueryScope } from "@/lib/assets/grid-query-types";
 import type { PersonAssetLinkedFaceHint } from "@/lib/people/person-asset-linked-faces";
 import { peopleCountHintsFromAssets } from "@/lib/people/person-asset-people-hints";
 import type { GridAsset } from "@/lib/assets/grid-asset";
+import { collapsePostcardPairs } from "@/lib/assets/postcard-pair";
+import type { TranscriptSections } from "@/lib/postcards/sections";
 
 type QueryableAssetGridSectionProps = {
   scope: GridQueryScope;
@@ -51,6 +53,12 @@ type QueryableAssetGridSectionProps = {
   onToggleGroupSelect?: (assetIds: string[]) => void;
   onVisibleAssetIdsChange?: (ids: string[]) => void;
   onGridAssetsChange?: (assets: GridAsset[]) => void;
+  /** Collapse `card_*_f` / `card_*_r` filename pairs. Explore only. */
+  pairPostcards?: boolean;
+  /** Fixed row height, width follows the image. Explore only. */
+  fitImageWidth?: boolean;
+  /** Stored transcripts keyed by postcard pair id. Explore only. */
+  postcardTranscripts?: Record<string, TranscriptSections>;
 };
 
 export type QueryableAssetGridSectionHandle = {
@@ -83,6 +91,9 @@ export const QueryableAssetGridSection = forwardRef<
   onToggleGroupSelect,
   onVisibleAssetIdsChange,
   onGridAssetsChange,
+  pairPostcards = false,
+  fitImageWidth = false,
+  postcardTranscripts,
 }, ref) {
   const scanDefaultDpi = useScanDefaultDpi();
   const [gridPreviewOpen, setGridPreviewOpen] = useState(false);
@@ -134,9 +145,30 @@ export const QueryableAssetGridSection = forwardRef<
     return undefined;
   }, [assets, personLinkedFacesByAsset, scope.mode]);
 
+  const postcardCollapse = useMemo(
+    () => (pairPostcards ? collapsePostcardPairs(assets) : null),
+    [assets, pairPostcards],
+  );
+  const displayAssets = postcardCollapse?.assets ?? assets;
+  const displayGroups = useMemo(() => {
+    if (!groups || !postcardCollapse) return groups;
+    return groups
+      .map((group) => ({
+        ...group,
+        assets: group.assets.filter(
+          (asset) => !postcardCollapse.hiddenWritingIds.has(asset.id),
+        ),
+      }))
+      .filter((group) => group.assets.length > 0);
+  }, [groups, postcardCollapse]);
+  const displayTotal = Math.max(
+    0,
+    total - (postcardCollapse?.hiddenWritingCount ?? 0),
+  );
+
   useEffect(() => {
-    onTotalChange?.(total);
-  }, [total, onTotalChange]);
+    onTotalChange?.(displayTotal);
+  }, [displayTotal, onTotalChange]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -146,9 +178,9 @@ export const QueryableAssetGridSection = forwardRef<
   }, [assets, selectedId, loading, onSelectionLost]);
 
   useEffect(() => {
-    onVisibleAssetIdsChange?.(assets.map((a) => a.id));
+    onVisibleAssetIdsChange?.(displayAssets.map((asset) => asset.id));
     onGridAssetsChange?.(assets);
-  }, [assets, onVisibleAssetIdsChange, onGridAssetsChange]);
+  }, [assets, displayAssets, onVisibleAssetIdsChange, onGridAssetsChange]);
 
   return (
     <div className="flex min-h-0 flex-col">
@@ -156,8 +188,8 @@ export const QueryableAssetGridSection = forwardRef<
         <AssetGridToolbar
           query={query}
           onQueryChange={setQuery}
-          total={total}
-          showing={assets.length}
+          total={displayTotal}
+          showing={displayAssets.length}
           loading={loading}
         />
       ) : null}
@@ -169,8 +201,8 @@ export const QueryableAssetGridSection = forwardRef<
         </p>
       ) : (
         <GroupedAssetGrid
-          assets={assets}
-          groups={groups}
+          assets={displayAssets}
+          groups={displayGroups}
           selectedId={selectedId}
           onSelect={onSelect}
           layout={layout}
@@ -189,6 +221,9 @@ export const QueryableAssetGridSection = forwardRef<
           selectionMode={selectionMode}
           onToggleMultiSelect={onToggleMultiSelect}
           onToggleGroupSelect={onToggleGroupSelect}
+          postcardMates={postcardCollapse?.matesByPictureId}
+          fitImageWidth={fitImageWidth}
+          postcardTranscripts={postcardTranscripts}
         />
       )}
       {openGridPreview ? (

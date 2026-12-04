@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { PersonCatalogGrid } from "@/components/people/person-catalog-grid";
 import { DetectionNameField } from "@/components/people/detection-name-field";
 import { assetThumbnailPath } from "@/lib/immich/asset-thumbnail-path";
@@ -64,6 +65,13 @@ export function FacesCatalog({
   onPersonMerged,
   onDetectionResolved,
 }: FacesCatalogProps) {
+  useEffect(() => {
+    if (!selectedFaceId || loadingDetections) return;
+    document
+      .getElementById(`detection-${selectedFaceId}`)
+      ?.scrollIntoView({ block: "center" });
+  }, [selectedFaceId, loadingDetections, detections]);
+
   return (
     <div className="flex flex-col gap-6 p-3">
       <section className="flex flex-col gap-2">

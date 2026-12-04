@@ -58,5 +58,7 @@ Create `IP-YYYY-MM-DD-slug.md`:
 | [IP-2026-11-21-duplicates-metadata-on-cards.md](./IP-2026-11-21-duplicates-metadata-on-cards.md) | Duplicate cards: description, faces, merge before delete | Done |
 | [IP-2026-11-21-find-similar-faces.md](./IP-2026-11-21-find-similar-faces.md) | Find similar faces (read-only Immich `face_search`) | Done |
 | [IP-2026-11-21-investigation-findings.md](./IP-2026-11-21-investigation-findings.md) | Investigation refs, sessions, and findings view | Done |
+| [IP-2026-12-02-postcard-pair-presentation.md](./IP-2026-12-02-postcard-pair-presentation.md) | Postcard pair tiles in Explore | Done |
+| [IP-2026-12-02-postcard-transcription.md](./IP-2026-12-02-postcard-transcription.md) | Postcard transcription batch and Gramps storage | In progress |
 
 Suggested first plan: `IP-*-immich-api-client-and-album-list` after UC for album queue exists.

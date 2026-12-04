@@ -12,7 +12,7 @@
 
 ## Multi-select (Explore)
 
-When two or more grid tiles are ticked, Explore replaces this panel with the bulk action shell ([DES-008](./DES-008-explore-multi-select-actions.md)). Single-tile click + one tick still uses this panel.
+When one or more grid tiles are ticked, Explore replaces this panel with the bulk action shell ([DES-008](./DES-008-explore-multi-select-actions.md)). A click with no ticks still uses this panel.
 
 ## Non-goals (v1)
 

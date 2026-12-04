@@ -10,6 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Camera, Link2Off, TreePine } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
@@ -574,18 +575,21 @@ export function GrampsLinkedFaceControls({
     );
   }
   return (
-    <button
+    <Button
       type="button"
-      className="shrink-0 text-[10px] text-muted-foreground underline"
+      variant="ghost"
+      size="icon-xs"
+      className="size-5 shrink-0 text-muted-foreground hover:text-foreground"
       disabled={busy}
       title="Create a Gramps person and attach this photo"
+      aria-label="Create a Gramps person and attach this photo"
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();
         void create();
       }}
     >
-      Gramps
-    </button>
+      <TreePine className="size-3.5" />
+    </Button>
   );
 }

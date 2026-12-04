@@ -1,8 +1,15 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { assetThumbnailPath } from "@/lib/immich/asset-thumbnail-path";
+import {
+  FIT_ROW_PX,
+  TileImages,
+  fitTileWidthPx,
+} from "@/components/grid/tile-images";
+import { usePostcardTranscripts } from "@/components/grid/use-postcard-transcripts";
+import { collapsePostcardPairs, parsePostcardFileName } from "@/lib/assets/postcard-pair";
 import type { ImmichAlbum, ImmichAsset } from "@/lib/immich/types";
 
 type ReviewerAlbumGridProps = {
@@ -17,6 +24,10 @@ export function ReviewerAlbumGrid({
   assets,
 }: ReviewerAlbumGridProps) {
   const router = useRouter();
+  const collapse = useMemo(() => collapsePostcardPairs(assets), [assets]);
+  const transcripts = usePostcardTranscripts(
+    assets.map((item) => item.originalFileName),
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -52,22 +63,34 @@ export function ReviewerAlbumGrid({
         ) : assets.length === 0 ? (
           <p className="text-sm text-muted-foreground">This album has no photos.</p>
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {assets.map((asset) => (
-              <li key={asset.id}>
-                <Link
-                  href={`/reviewer/photo/${asset.id}?albumId=${encodeURIComponent(album.id)}`}
-                  className="block overflow-hidden rounded-md bg-muted ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <ul className="flex flex-wrap items-start gap-[var(--photo-grid-gap)]">
+            {collapse.assets.map((asset) => {
+              const writingMate = collapse.matesByPictureId.get(asset.id);
+              const pairId = parsePostcardFileName(asset.originalFileName)?.stamp;
+              return (
+                <li
+                  key={asset.id}
+                  role="listitem"
+                  className="shrink-0"
+                  style={{
+                    height: FIT_ROW_PX,
+                    width: fitTileWidthPx(writingMate ?? asset),
+                  }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={assetThumbnailPath(asset.id, "thumbnail")}
-                    alt={asset.originalFileName}
-                    className="aspect-square w-full object-cover"
-                  />
-                </Link>
-              </li>
-            ))}
+                  <Link
+                    href={`/reviewer/photo/${asset.id}?albumId=${encodeURIComponent(album.id)}`}
+                    className="relative block size-full overflow-hidden rounded-md bg-muted ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <TileImages
+                      asset={asset}
+                      writingMate={writingMate}
+                      fitImageWidth
+                      transcript={pairId ? transcripts[pairId] : null}
+                    />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { assetThumbnailPath } from "@/lib/immich/asset-thumbnail-path";
+import {
+  FIT_ROW_PX,
+  TileImages,
+  fitTileWidthPx,
+} from "@/components/grid/tile-images";
+import { parsePostcardFileName } from "@/lib/assets/postcard-pair";
+import type { TranscriptSections } from "@/lib/postcards/sections";
 import { FaceNameBox } from "@/components/people/face-name-box";
 import type { ImmichAsset, ImmichAssetFace } from "@/lib/immich/types";
 import {
@@ -30,6 +36,15 @@ type AssetGridProps = {
   multiSelectedIds?: ReadonlySet<string>;
   selectionMode?: boolean;
   onToggleMultiSelect?: (assetId: string) => void;
+  /** Picture asset id to its writing side. Pair tiles omit face boxes. */
+  postcardMates?: ReadonlyMap<string, ImmichAsset>;
+  /**
+   * Fixed row height. Each tile's width follows the image aspect so the full
+   * width is visible; padding shows when an image is outside the width range.
+   */
+  fitImageWidth?: boolean;
+  /** Stored transcripts keyed by postcard pair id. */
+  postcardTranscripts?: Record<string, TranscriptSections>;
 };
 
 type PlacedFaceBox = {
@@ -251,6 +266,9 @@ export function AssetGrid({
   multiSelectedIds,
   selectionMode = false,
   onToggleMultiSelect,
+  postcardMates,
+  fitImageWidth = false,
+  postcardTranscripts,
 }: AssetGridProps) {
   const multiSelectEnabled = Boolean(onToggleMultiSelect && multiSelectedIds);
   if (assets.length === 0) {
@@ -263,18 +281,33 @@ export function AssetGrid({
 
   return (
     <div
-      className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-[var(--photo-grid-gap)] p-3"
+      className={
+        fitImageWidth
+          ? "flex flex-wrap items-start gap-[var(--photo-grid-gap)] p-3"
+          : "grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-[var(--photo-grid-gap)] p-3"
+      }
       role="list"
     >
       {assets.map((asset) => {
         const focused = asset.id === selectedId;
         const ticked =
           multiSelectEnabled && multiSelectedIds!.has(asset.id);
+        const writingMate = postcardMates?.get(asset.id);
+        const pairId = parsePostcardFileName(asset.originalFileName)?.stamp;
+        const transcript = pairId ? postcardTranscripts?.[pairId] : null;
         return (
           <div
             key={asset.id}
             role="listitem"
             tabIndex={0}
+            style={
+              fitImageWidth
+                ? {
+                    height: FIT_ROW_PX,
+                    width: fitTileWidthPx(writingMate ?? asset),
+                  }
+                : undefined
+            }
             onClick={() => {
               onSelect(asset.id);
               onPreviewOpen?.(asset);
@@ -288,7 +321,8 @@ export function AssetGrid({
               }
             }}
             className={cn(
-              "group relative aspect-square cursor-pointer overflow-hidden rounded-sm bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "group relative cursor-pointer overflow-hidden rounded-sm bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              fitImageWidth ? "box-border shrink-0" : "aspect-square",
               focused &&
                 "ring-2 ring-primary ring-offset-2 ring-offset-background",
               ticked && !focused && "ring-2 ring-primary/80 ring-offset-2 ring-offset-background",
@@ -314,16 +348,14 @@ export function AssetGrid({
                 aria-hidden
               />
             ) : null}
-            <div className="absolute inset-0 transition-transform group-hover:scale-[1.02]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={assetThumbnailPath(asset.id)}
-                alt={asset.originalFileName}
-                loading="lazy"
-                className="size-full object-cover"
-              />
-              <GridFaceBoxes assetId={asset.id} />
-            </div>
+            <TileImages
+              asset={asset}
+              writingMate={writingMate}
+              fitImageWidth={fitImageWidth}
+              transcript={transcript}
+            >
+              {writingMate ? null : <GridFaceBoxes assetId={asset.id} />}
+            </TileImages>
           </div>
         );
       })}

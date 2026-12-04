@@ -9,7 +9,9 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "mcp": "node --conditions=react-server --env-file=.env.local --import ./src/mcp/preload.mjs --import tsx src/mcp/http.ts"
+    "mcp": "node --conditions=react-server --env-file=.env.local --import ./src/mcp/preload.mjs --import tsx src/mcp/http.ts",
+    "postcards:submit": "node --conditions=react-server --env-file=.env.local --import ./src/mcp/preload.mjs --import tsx scripts/postcards/submit.ts",
+    "postcards:import": "node --conditions=react-server --env-file=.env.local --import ./src/mcp/preload.mjs --import tsx scripts/postcards/import.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

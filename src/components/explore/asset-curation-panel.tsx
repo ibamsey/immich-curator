@@ -5,7 +5,11 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AssetActivityComments } from "@/components/explore/asset-activity-comments";
 import { AssetPreviewWithFaces } from "@/components/explore/asset-preview-with-faces";
+import { assetThumbnailPath } from "@/lib/immich/asset-thumbnail-path";
+import type { AssetPreviewTarget } from "@/components/grid/asset-preview-modal";
 import { AssetMetadataFields } from "@/components/assets/asset-metadata-fields";
+import { PostcardTranscriptFields } from "@/components/grid/postcard-transcript-fields";
+import type { TranscriptSections } from "@/lib/postcards/sections";
 import { AssetTagEditor } from "@/components/explore/asset-tag-editor";
 import { normalizeAssetDetail } from "@/lib/assets/grid-asset";
 import {
@@ -30,8 +34,12 @@ export type AssetCurationPanelProps = {
   operatorCommentsEnabled: boolean;
   onAssetUpdated: (asset: ImmichAssetWithEnrichment) => void;
   onAssetDeleted: (assetId: string) => void;
-  /** Open zoom/pan full-image modal (e.g. from RHS preview). Grid selects only. */
-  onOpenFullPreview?: () => void;
+  /** Writing side of a postcard pair already loaded in the grid. */
+  writingMate?: AssetPreviewTarget | null;
+  /** Stored transcription for this postcard, when one has been obtained. */
+  transcript?: TranscriptSections | null;
+  /** Open zoom/pan full-image modal for the clicked side. Grid selects only. */
+  onOpenFullPreview?: (asset: AssetPreviewTarget) => void;
 };
 
 export function AssetCurationPanel({
@@ -44,6 +52,8 @@ export function AssetCurationPanel({
   onAssetUpdated,
   onAssetDeleted,
   onOpenFullPreview,
+  writingMate = null,
+  transcript = null,
   defaultScanDpi = 600,
 }: AssetCurationPanelProps) {
   if (loading) {
@@ -60,11 +70,41 @@ export function AssetCurationPanel({
 
   return (
     <div className="space-y-4">
-      <AssetPreviewWithFaces
-        assetId={assetId}
-        alt={asset.originalFileName}
-        onOpenFullPreview={onOpenFullPreview}
-      />
+      {writingMate ? (
+        <div className="space-y-3">
+          <PostcardSidePreview
+            label="Picture"
+            asset={{
+              id: assetId,
+              originalFileName: asset.originalFileName,
+              type: asset.type,
+            }}
+            showFaces
+            onOpenFullPreview={onOpenFullPreview}
+          />
+          <PostcardSidePreview
+            label="Message"
+            asset={writingMate}
+            onOpenFullPreview={onOpenFullPreview}
+          />
+        </div>
+      ) : (
+        <AssetPreviewWithFaces
+          assetId={assetId}
+          alt={asset.originalFileName}
+          onOpenFullPreview={
+            onOpenFullPreview
+              ? () =>
+                  onOpenFullPreview({
+                    id: assetId,
+                    originalFileName: asset.originalFileName,
+                    type: asset.type,
+                  })
+              : undefined
+          }
+        />
+      )}
+      {transcript ? <PostcardTranscriptFields sections={transcript} /> : null}
       <AssetTagEditor
         key={`tags-${asset.id}`}
         assetId={assetId}
@@ -104,6 +144,51 @@ export function AssetCurationPanel({
         </p>
       )}
     </div>
+  );
+}
+
+function PostcardSidePreview({
+  label,
+  asset,
+  showFaces = false,
+  onOpenFullPreview,
+}: {
+  label: string;
+  asset: AssetPreviewTarget;
+  showFaces?: boolean;
+  onOpenFullPreview?: (asset: AssetPreviewTarget) => void;
+}) {
+  const open = onOpenFullPreview
+    ? () => onOpenFullPreview(asset)
+    : undefined;
+  return (
+    <figure className="space-y-1">
+      <figcaption className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </figcaption>
+      {showFaces ? (
+        <AssetPreviewWithFaces
+          assetId={asset.id}
+          alt={asset.originalFileName}
+          onOpenFullPreview={open}
+        />
+      ) : (
+        <button
+          type="button"
+          className="block w-full overflow-hidden rounded-md bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={open}
+          disabled={!open}
+          aria-label={`Open full image preview of ${label}`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={assetThumbnailPath(asset.id, "preview")}
+            alt={asset.originalFileName}
+            className="max-h-64 w-full object-contain"
+          />
+        </button>
+      )}
+    </figure>
   );
 }
 

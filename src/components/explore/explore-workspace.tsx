@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/shell/app-shell";
 import {
   QueryableAssetGridSection,
@@ -10,12 +10,13 @@ import {
   AssetCurationPanel,
   type CurationPanelConfig,
 } from "@/components/explore/asset-curation-panel";
-import { ExploreSelectionHeader } from "@/components/explore/explore-selection-header";
 import { MultiAssetActionsPanel } from "@/components/explore/multi-asset-actions-panel";
 import type { ShellContext } from "@/lib/server/shell-context";
 import { useAssetSelection } from "@/lib/assets/use-asset-selection";
 import { useScanDefaultDpi } from "@/components/grid/use-scan-default-dpi";
 import { normalizeAssetDetail, type GridAsset } from "@/lib/assets/grid-asset";
+import { findPostcardWritingMate, parsePostcardFileName } from "@/lib/assets/postcard-pair";
+import { usePostcardTranscripts } from "@/components/grid/use-postcard-transcripts";
 import { EXPLORE_GRID_QUERY } from "@/lib/assets/grid-query-types";
 import type { ImmichAlbum, ImmichAssetWithEnrichment } from "@/lib/immich/types";
 import {
@@ -50,6 +51,7 @@ export function ExploreWorkspace({
     useState<AssetPreviewTarget | null>(null);
   const gridRef = useRef<QueryableAssetGridSectionHandle>(null);
   const [gridAssets, setGridAssets] = useState<GridAsset[]>([]);
+  const [transcriptRefresh, setTranscriptRefresh] = useState(0);
 
   const {
     selectedIds,
@@ -62,7 +64,7 @@ export function ExploreWorkspace({
     selectionMode,
   } = useAssetSelection();
 
-  const multiSelectActive = multiSelectSize >= 2;
+  const multiSelectActive = multiSelectSize >= 1;
 
   const onSelect = useCallback((assetId: string) => {
     setSelectedId(assetId);
@@ -121,15 +123,31 @@ export function ExploreWorkspace({
     clearMultiSelect();
   }, [clearMultiSelect]);
 
-  const openFullPreview = useCallback(() => {
-    if (!detail) return;
-    setFullPreviewAsset({
-      id: detail.id,
-      originalFileName: detail.originalFileName,
-      type: detail.type,
-    });
+  const openFullPreview = useCallback((target: AssetPreviewTarget) => {
+    setFullPreviewAsset(target);
     setFullPreviewOpen(true);
-  }, [detail]);
+  }, []);
+
+  const transcripts = usePostcardTranscripts(
+    gridAssets.map((item) => item.originalFileName),
+    transcriptRefresh,
+  );
+  const selectedTranscript = useMemo(() => {
+    if (!detail) return null;
+    const pairId = parsePostcardFileName(detail.originalFileName)?.stamp;
+    return pairId ? transcripts[pairId] ?? null : null;
+  }, [detail, transcripts]);
+
+  const writingMate = useMemo(() => {
+    if (!detail) return null;
+    const mate = findPostcardWritingMate(detail.originalFileName, gridAssets);
+    if (!mate) return null;
+    return {
+      id: mate.id,
+      originalFileName: mate.originalFileName,
+      type: mate.type,
+    };
+  }, [detail, gridAssets]);
 
   const onAssetReplaced = useCallback(
     (oldId: string, next: ImmichAssetWithEnrichment) => {
@@ -154,6 +172,7 @@ export function ExploreWorkspace({
   );
 
   const handleBulkRefresh = useCallback(() => {
+    setTranscriptRefresh((key) => key + 1);
     gridRef.current?.refetch();
     if (selectedId) {
       fetch(`/api/immich/assets/${selectedId}`)
@@ -178,12 +197,6 @@ export function ExploreWorkspace({
     />
   ) : selectedId ? (
     <div className="p-4">
-      {multiSelectSize === 1 ? (
-        <ExploreSelectionHeader
-          count={1}
-          onClear={clearMultiSelect}
-        />
-      ) : null}
       <AssetCurationPanel
         assetId={selectedId}
         albumId={album.id}
@@ -194,15 +207,10 @@ export function ExploreWorkspace({
         onAssetUpdated={onAssetUpdated}
         onAssetDeleted={onAssetDeleted}
         defaultScanDpi={scanDefaultDpi}
+        writingMate={writingMate}
+        transcript={selectedTranscript}
         onOpenFullPreview={openFullPreview}
       />
-    </div>
-  ) : multiSelectSize === 1 ? (
-    <div className="p-4">
-      <ExploreSelectionHeader count={1} onClear={clearMultiSelect} />
-      <p className="text-sm text-muted-foreground">
-        Click a photo to open its details, or tick another to run bulk actions.
-      </p>
     </div>
   ) : null;
 
@@ -241,6 +249,9 @@ export function ExploreWorkspace({
         onToggleGroupSelect={onToggleGroupSelect}
         onVisibleAssetIdsChange={handlePruneSelection}
         onGridAssetsChange={setGridAssets}
+        pairPostcards
+        fitImageWidth
+        postcardTranscripts={transcripts}
       />
       <AssetPreviewModal
         key={fullPreviewAsset?.id ?? "closed"}

@@ -34,9 +34,10 @@ Minimal top bar: product name **Reviewer**, optional connection hint. No left na
 
 ## Select
 
-- Album `<select>` (target albums from existing list API). Default: configured default album.
-- Large square-ish thumbs; click → `/reviewer/photo/{id}?albumId=`.
-- No query bar, ticks, or RHS panel.
+- Album `<select>` (target albums from existing list API). Default: configured default album. The option count is Immich's asset count, which includes both sides of a postcard.
+- Fit-width thumbs, the same row as Explore: one height, width from each image, padding when the aspect is outside that width. Click → `/reviewer/photo/{id}?albumId=`.
+- A postcard pair from [DES-010](../../DES-010-postcard-pair-presentation.md) is one tile. The tile shows the writing, with the picture as a thumbnail in the bottom right, and the link is the picture id. Hovering the thumbnail shows a larger picture in front of the grid. When a transcript is stored, a text icon sits in the top left and hovering the writing shows the message. A side with no mate stays a single tile.
+- No query bar, ticks, face boxes, or RHS panel.
 
 ## Review layout (desktop)
 
@@ -54,7 +55,9 @@ Minimal top bar: product name **Reviewer**, optional connection hint. No left na
 └──────────────────────────────────┴──────────────────────────┘
 ```
 
-- Prev/next chevrons overlay the left and right of the photo (album order); also ArrowLeft / ArrowRight when not typing, and one-finger swipe on touch when the photo is not zoomed.
+- When a transcript is stored for the card, the side panel lists every transcription section above the description.
+- A postcard pair stacks Picture over Message in the photo column. Picture keeps the face boxes, chevrons, and position label. Message is the same zoomable image without face boxes or chevrons. Description, people, and comments stay on the picture. A writing URL whose picture is in the loaded album redirects to that picture. Prev/next counts one card, not two files.
+- Prev/next chevrons overlay the left and right of the photo (collapsed album order); also ArrowLeft / ArrowRight when not typing, and one-finger swipe on touch when the photo is not zoomed. Swipe on the message moves by card too.
 - Zoom the photo: mouse wheel (toward the cursor) or two-finger pinch on a trackpad/iPad. Drag to pan while zoomed; zooming out to fit clears the pan.
 - Face overlay on the image; shared `faceBoxOnImage` helpers. Boxes are redrawn in screen space so stroke and name type stay a constant size while the rectangle tracks zoom.
 - Highlight is local: hover or click a name or face and the pair lights up (`hoveredFaceId` over `selectedFaceId`). Selecting a face zooms and centres it at about 1/5 of the photo pane (no fill on the box). Deselect returns to fit.

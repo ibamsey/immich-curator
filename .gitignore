@@ -35,6 +35,9 @@ yarn-error.log*
 .env
 .env*.local
 
+# Postcard batch JSONL (contains image bytes)
+.postcards/
+
 # Admin-saved secrets (UC-012)
 .curator/config.local.json
 

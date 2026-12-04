@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PostcardTranscriptFields } from "@/components/grid/postcard-transcript-fields";
 import { ReviewComments } from "@/components/reviewer/review-comments";
 import { ReviewDescription } from "@/components/reviewer/review-description";
 import { ReviewImage } from "@/components/reviewer/review-image";
 import { ReviewPeople } from "@/components/reviewer/review-people";
+import { collapsePostcardPairs } from "@/lib/assets/postcard-pair";
 import { adjacentAssetId } from "@/lib/reviewer/album-nav";
 import {
   loadAssetFaces,
@@ -21,12 +23,14 @@ import type {
   ImmichAssetWithEnrichment,
   ImmichPerson,
 } from "@/lib/immich/types";
+import type { TranscriptSections } from "@/lib/postcards/sections";
 
 type ReviewWorkspaceProps = {
   album: ImmichAlbum;
   assets: ImmichAsset[];
   asset: ImmichAssetWithEnrichment;
   targetUserId: string | null;
+  transcript?: TranscriptSections | null;
 };
 
 export function ReviewWorkspace({
@@ -34,6 +38,7 @@ export function ReviewWorkspace({
   assets,
   asset: initialAsset,
   targetUserId,
+  transcript = null,
 }: ReviewWorkspaceProps) {
   const router = useRouter();
   const [asset, setAsset] = useState(initialAsset);
@@ -62,7 +67,12 @@ export function ReviewWorkspace({
     });
   }, []);
 
-  const ids = useMemo(() => assets.map((item) => item.id), [assets]);
+  const collapse = useMemo(() => collapsePostcardPairs(assets), [assets]);
+  const writingMate = collapse.matesByPictureId.get(asset.id) ?? null;
+  const ids = useMemo(
+    () => collapse.assets.map((item) => item.id),
+    [collapse],
+  );
   const index = ids.indexOf(asset.id);
   const prevId = adjacentAssetId(ids, asset.id, -1);
   const nextId = adjacentAssetId(ids, asset.id, 1);
@@ -117,23 +127,74 @@ export function ReviewWorkspace({
         </Link>
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <ReviewImage
-          assetId={asset.id}
-          alt={asset.originalFileName}
-          faces={faces}
-          selectedFaceId={selectedFaceId}
-          emphasizedFaceId={emphasizedFaceId}
-          onSelectFaceId={setSelectedFaceId}
-          onHoverFaceId={setHoveredFaceId}
-          onUnknownFace={setSelectedFaceId}
-          canPrev={Boolean(prevId)}
-          canNext={Boolean(nextId)}
-          onNavigate={go}
-          positionLabel={
-            index >= 0 ? `${index + 1} / ${ids.length}` : ""
-          }
-        />
+        {writingMate ? (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+            <figure className="flex h-[70vh] shrink-0 flex-col">
+              <figcaption className="shrink-0 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Picture
+              </figcaption>
+              <div className="relative min-h-0 flex-1">
+                <ReviewImage
+                  assetId={asset.id}
+                  alt={asset.originalFileName}
+                  faces={faces}
+                  selectedFaceId={selectedFaceId}
+                  emphasizedFaceId={emphasizedFaceId}
+                  onSelectFaceId={setSelectedFaceId}
+                  onHoverFaceId={setHoveredFaceId}
+                  onUnknownFace={setSelectedFaceId}
+                  canPrev={Boolean(prevId)}
+                  canNext={Boolean(nextId)}
+                  onNavigate={go}
+                  positionLabel={
+                    index >= 0 ? `${index + 1} / ${ids.length}` : ""
+                  }
+                />
+              </div>
+            </figure>
+            <figure className="flex h-[70vh] shrink-0 flex-col border-t border-border">
+              <figcaption className="shrink-0 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Message
+              </figcaption>
+              <div className="relative min-h-0 flex-1">
+                <ReviewImage
+                  assetId={writingMate.id}
+                  alt={writingMate.originalFileName}
+                  faces={[]}
+                  selectedFaceId={null}
+                  emphasizedFaceId={null}
+                  onSelectFaceId={() => {}}
+                  onHoverFaceId={() => {}}
+                  onUnknownFace={() => {}}
+                  canPrev={false}
+                  canNext={false}
+                  onNavigate={go}
+                  positionLabel=""
+                  showNavigation={false}
+                />
+              </div>
+            </figure>
+          </div>
+        ) : (
+          <ReviewImage
+            assetId={asset.id}
+            alt={asset.originalFileName}
+            faces={faces}
+            selectedFaceId={selectedFaceId}
+            emphasizedFaceId={emphasizedFaceId}
+            onSelectFaceId={setSelectedFaceId}
+            onHoverFaceId={setHoveredFaceId}
+            onUnknownFace={setSelectedFaceId}
+            canPrev={Boolean(prevId)}
+            canNext={Boolean(nextId)}
+            onNavigate={go}
+            positionLabel={
+              index >= 0 ? `${index + 1} / ${ids.length}` : ""
+            }
+          />
+        )}
         <aside className="min-h-0 w-full shrink-0 space-y-6 overflow-y-auto border-t border-border p-4 lg:w-80 lg:border-t-0 lg:border-l">
+          {transcript ? <PostcardTranscriptFields sections={transcript} /> : null}
           <ReviewDescription
             key={asset.id}
             asset={asset}

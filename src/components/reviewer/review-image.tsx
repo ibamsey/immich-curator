@@ -40,6 +40,8 @@ type ReviewImageProps = {
   canNext: boolean;
   onNavigate: (delta: 1 | -1) => void;
   positionLabel: string;
+  /** Chevrons and the position label. Swipe still calls `onNavigate`. */
+  showNavigation?: boolean;
 };
 
 export function ReviewImage({
@@ -55,6 +57,7 @@ export function ReviewImage({
   canNext,
   onNavigate,
   positionLabel,
+  showNavigation = true,
 }: ReviewImageProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<ImageLayout | null>(null);
@@ -230,31 +233,35 @@ export function ReviewImage({
           </div>
         ) : null}
       </div>
-      <Button
-        type="button"
-        variant="secondary"
-        size="icon"
-        disabled={!canPrev}
-        aria-label="Previous photo"
-        className="absolute left-2 top-1/2 z-40 size-11 -translate-y-1/2 bg-black/55 text-white shadow-md hover:bg-black/75 disabled:opacity-30"
-        onClick={() => onNavigate(-1)}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <ChevronLeft className="size-6" />
-      </Button>
-      <Button
-        type="button"
-        variant="secondary"
-        size="icon"
-        disabled={!canNext}
-        aria-label="Next photo"
-        className="absolute right-2 top-1/2 z-40 size-11 -translate-y-1/2 bg-black/55 text-white shadow-md hover:bg-black/75 disabled:opacity-30"
-        onClick={() => onNavigate(1)}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <ChevronRight className="size-6" />
-      </Button>
-      {positionLabel ? (
+      {showNavigation ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon"
+          disabled={!canPrev}
+          aria-label="Previous photo"
+          className="absolute left-2 top-1/2 z-40 size-11 -translate-y-1/2 bg-black/55 text-white shadow-md hover:bg-black/75 disabled:opacity-30"
+          onClick={() => onNavigate(-1)}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <ChevronLeft className="size-6" />
+        </Button>
+      ) : null}
+      {showNavigation ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon"
+          disabled={!canNext}
+          aria-label="Next photo"
+          className="absolute right-2 top-1/2 z-40 size-11 -translate-y-1/2 bg-black/55 text-white shadow-md hover:bg-black/75 disabled:opacity-30"
+          onClick={() => onNavigate(1)}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <ChevronRight className="size-6" />
+        </Button>
+      ) : null}
+      {showNavigation && positionLabel ? (
         <span className="pointer-events-none absolute bottom-2 left-1/2 z-40 -translate-x-1/2 rounded-md bg-black/55 px-2 py-0.5 text-xs tabular-nums text-white/90 shadow-md">
           {positionLabel}
         </span>

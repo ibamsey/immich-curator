@@ -140,6 +140,29 @@ CREATE TABLE IF NOT EXISTS deduction_session (
   ended_at timestamptz
 );
 
+-- One row per submission of a postcard message side. See DES-011.
+-- Apply as integration_app. A table created by another role needs:
+-- ALTER TABLE postcard_transcription_attempts OWNER TO integration_app;
+CREATE TABLE IF NOT EXISTS postcard_transcription_attempts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pair_id text NOT NULL,
+  asset_id uuid NOT NULL,
+  side text NOT NULL DEFAULT 'r',
+  attempt integer NOT NULL,
+  request_id text NOT NULL UNIQUE,
+  model text NOT NULL,
+  prompt_version text NOT NULL,
+  batch_id text,
+  status text NOT NULL,
+  sections jsonb,
+  raw_response jsonb,
+  usage jsonb,
+  submitted_at timestamptz NOT NULL DEFAULT now(),
+  imported_at timestamptz,
+  gramps_written_at timestamptz,
+  UNIQUE (pair_id, attempt)
+);
+
 ALTER TABLE deduction_evidence ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES deduction_session (id) ON DELETE SET NULL;
 ALTER TABLE deduction_hypothesis ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES deduction_session (id) ON DELETE SET NULL;
 ALTER TABLE deduction_question ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES deduction_session (id) ON DELETE SET NULL;

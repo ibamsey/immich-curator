@@ -7,6 +7,7 @@ import type { GridAsset } from "@/lib/assets/grid-asset";
 import type { PersonAssetLinkedFaceHint } from "@/lib/people/person-asset-linked-faces";
 import { SelectionTickButton } from "@/components/grid/selection-tick-button";
 import { groupSelectionState } from "@/lib/assets/use-asset-selection";
+import type { TranscriptSections } from "@/lib/postcards/sections";
 
 type PreviewAssetPick = Pick<GridAsset, "id" | "originalFileName" | "type">;
 
@@ -25,6 +26,10 @@ type GroupedAssetGridProps = {
   selectionMode?: boolean;
   onToggleMultiSelect?: (assetId: string) => void;
   onToggleGroupSelect?: (assetIds: string[]) => void;
+  postcardMates?: ReadonlyMap<string, GridAsset>;
+  /** Fixed-height rows whose tile width follows each image. Explore only. */
+  fitImageWidth?: boolean;
+  postcardTranscripts?: Record<string, TranscriptSections>;
 };
 
 export function GroupedAssetGrid({
@@ -41,6 +46,9 @@ export function GroupedAssetGrid({
   selectionMode = false,
   onToggleMultiSelect,
   onToggleGroupSelect,
+  postcardMates,
+  fitImageWidth = false,
+  postcardTranscripts,
 }: GroupedAssetGridProps) {
   if (assets.length === 0) {
     return (
@@ -74,6 +82,9 @@ export function GroupedAssetGrid({
         multiSelectedIds={multiSelectedIds}
         selectionMode={selectionMode}
         onToggleMultiSelect={onToggleMultiSelect}
+        postcardMates={postcardMates}
+        fitImageWidth={fitImageWidth}
+        postcardTranscripts={postcardTranscripts}
       />
     );
   };

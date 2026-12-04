@@ -305,6 +305,48 @@ export async function listGrampsRecords(path: string): Promise<GrampsRecord[]> {
   return all;
 }
 
+export async function getNote(handle: string): Promise<GrampsRecord> {
+  return grampsJson<GrampsRecord>(`/api/notes/${handle}`);
+}
+
+export async function putNote(
+  handle: string,
+  body: GrampsRecord,
+): Promise<GrampsRecord> {
+  return grampsJson<GrampsRecord>(`/api/notes/${handle}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function getMediaObject(handle: string): Promise<GrampsRecord> {
+  return grampsJson<GrampsRecord>(`/api/media/${handle}`);
+}
+
+export async function putMediaObject(
+  handle: string,
+  body: GrampsRecord,
+): Promise<GrampsRecord> {
+  return grampsJson<GrampsRecord>(`/api/media/${handle}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function getSource(handle: string): Promise<GrampsRecord> {
+  return grampsJson<GrampsRecord>(`/api/sources/${handle}`);
+}
+
+export async function putSource(
+  handle: string,
+  body: GrampsRecord,
+): Promise<GrampsRecord> {
+  return grampsJson<GrampsRecord>(`/api/sources/${handle}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
 export async function getFamily(handle: string): Promise<GrampsRecord> {
   return grampsJson<GrampsRecord>(`/api/families/${handle}?profile=all`);
 }

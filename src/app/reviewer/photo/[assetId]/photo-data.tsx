@@ -1,7 +1,15 @@
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { ReviewWorkspace } from "@/components/reviewer/review-workspace";
 import { ReviewerShell } from "@/components/reviewer/reviewer-shell";
 import { normalizeAssetDetail } from "@/lib/assets/grid-asset";
+import {
+  collapsePostcardPairs,
+  parsePostcardFileName,
+  postcardPictureId,
+} from "@/lib/assets/postcard-pair";
+import { loadPostcardTranscripts } from "@/lib/gramps/postcard-transcripts";
+import type { TranscriptSections } from "@/lib/postcards/sections";
 import { getCuratorEnv } from "@/lib/config/env";
 import { getAlbum, getAlbumAssets } from "@/lib/immich/albums";
 import { getAsset, getCurrentUser } from "@/lib/immich/assets";
@@ -11,12 +19,15 @@ import { loadShellContext } from "@/lib/server/shell-context";
 import type { ImmichAlbum, ImmichAsset, ImmichAssetWithEnrichment } from "@/lib/immich/types";
 
 type PhotoLoad =
+  | { ok: true; redirectTo: string }
   | {
       ok: true;
+      redirectTo?: undefined;
       album: ImmichAlbum;
       assets: ImmichAsset[];
       asset: ImmichAssetWithEnrichment;
       targetUserId: string | null;
+      transcript: TranscriptSections | null;
     }
   | { ok: false; message: string };
 
@@ -46,12 +57,36 @@ async function loadPhoto(
       assets = ctx.assets;
     }
     const me = await getCurrentUser();
+    const pictureId = postcardPictureId(
+      assetId,
+      collapsePostcardPairs(assets),
+    );
+    if (pictureId !== assetId) {
+      const query = albumId
+        ? `?albumId=${encodeURIComponent(albumId)}`
+        : "";
+      return {
+        ok: true,
+        redirectTo: `/reviewer/photo/${pictureId}${query}`,
+      };
+    }
+    const pairId = parsePostcardFileName(asset.originalFileName)?.stamp;
+    let transcript: TranscriptSections | null = null;
+    if (pairId) {
+      try {
+        const found = await loadPostcardTranscripts([pairId]);
+        transcript = found[pairId] ?? null;
+      } catch {
+        transcript = null;
+      }
+    }
     return {
       ok: true,
       album,
       assets,
       asset,
       targetUserId: me.id,
+      transcript,
     };
   } catch (e) {
     return {
@@ -84,6 +119,10 @@ export async function PhotoData({ params, searchParams }: PhotoDataProps) {
     );
   }
 
+  if (!("album" in data)) {
+    redirect(data.redirectTo);
+  }
+
   return (
     <ReviewerShell connectionOk={shell.connectionOk}>
       <ReviewWorkspace
@@ -92,6 +131,7 @@ export async function PhotoData({ params, searchParams }: PhotoDataProps) {
         assets={data.assets}
         asset={data.asset}
         targetUserId={data.targetUserId}
+        transcript={data.transcript}
       />
     </ReviewerShell>
   );

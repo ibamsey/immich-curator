@@ -247,11 +247,17 @@ export function PeopleWorkspace({
     [people, showPerson],
   );
 
-  const deepLinkHandled = useRef(false);
+  const deepLinkHandled = useRef<string | null>(null);
   useEffect(() => {
-    if (!initialSelectedPersonId || deepLinkHandled.current || loadError) return;
+    if (
+      !initialSelectedPersonId ||
+      deepLinkHandled.current === initialSelectedPersonId ||
+      loadError
+    ) {
+      return;
+    }
     if (!people.some((p) => p.id === initialSelectedPersonId)) return;
-    deepLinkHandled.current = true;
+    deepLinkHandled.current = initialSelectedPersonId;
     startTransition(() => {
       onSelectPerson(initialSelectedPersonId);
     });
@@ -267,9 +273,9 @@ export function PeopleWorkspace({
       return;
     }
     if (detectionsLoading || !detectionsRequested.current) return;
-    faceDeepLinkHandled.current = initialFaceId;
     const face = detections.find((item) => item.id === initialFaceId);
     if (!face) return;
+    faceDeepLinkHandled.current = initialFaceId;
     startTransition(() => {
       setSelection({ kind: "face", faceId: face.id, assetId: face.assetId });
       setPanelOpen(true);

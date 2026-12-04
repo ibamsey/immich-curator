@@ -48,4 +48,6 @@ export type AssetQueryResult = {
   assets: import("@/lib/assets/grid-asset").GridAsset[];
   total: number;
   groups: AssetQueryGroup[] | null;
+  /** Another search page exists beyond the one just returned. */
+  hasMore: boolean;
 };

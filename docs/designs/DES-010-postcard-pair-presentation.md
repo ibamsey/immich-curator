@@ -80,7 +80,7 @@ Explore tiles share one row height. Width follows the image so the full width st
 
 - Collapse each matched pair before render. The tile stays in the picture's place. The writing file is not its own tile.
 - The cell is one row high, the same height as the other Explore tiles. Its width follows the writing side so the full width is visible, with padding when the aspect sits outside that width. A small thumbnail of the picture sits in the bottom right. Hovering it opens a larger picture above the grid.
-- When Gramps holds a transcript for the pair, a text icon sits in the top left. Hovering the writing shows the message text in front of the grid. Selecting the card adds the transcript sections to the detail panel. The Reviewer uses the same tile and puts those sections in its side panel.
+- When Gramps holds a transcript for the pair, a text icon sits in the top left. Hovering the writing shows the message text in front of the grid. Selecting the card adds the transcript sections to the detail panel as read-only text, each shown in full. Clicking a section edits it, and leaving the field saves it. The Reviewer photo page uses the same editable sections in its side panel. On the Reviewer grid, hovering the writing lists every transcription field, not only the message.
 - Click and keyboard select the picture asset id. The existing selection path is unchanged.
 - The tick selects the picture id only.
 - Group headers and the album count follow the collapsed list, so a card counts once. Subtract paired writing sides that are present in the loaded page from the server total.
@@ -97,7 +97,7 @@ Explore tiles share one row height. Width follows the image so the full width st
 
 ## Server / data flow
 
-No new API. Pairing is a pure function of `originalFileName` on the assets the grid already fetched (`POST /api/immich/assets/query`, page size 500).
+No new API. Pairing is a pure function of `originalFileName` on the assets the grid has loaded so far (`POST /api/immich/assets/query`, 100 per page, further pages as you scroll). A writing side that arrives on a later page pairs when that page loads.
 
 ## Open questions
 

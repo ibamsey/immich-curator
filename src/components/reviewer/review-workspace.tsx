@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PostcardTranscriptFields } from "@/components/grid/postcard-transcript-fields";
 import { ReviewComments } from "@/components/reviewer/review-comments";
 import { ReviewDescription } from "@/components/reviewer/review-description";
 import { ReviewImage } from "@/components/reviewer/review-image";
 import { ReviewPeople } from "@/components/reviewer/review-people";
-import { collapsePostcardPairs } from "@/lib/assets/postcard-pair";
+import { Button } from "@/components/ui/button";
+import { collapsePostcardPairs, parsePostcardFileName } from "@/lib/assets/postcard-pair";
 import { adjacentAssetId } from "@/lib/reviewer/album-nav";
 import {
   loadAssetFaces,
@@ -128,52 +130,74 @@ export function ReviewWorkspace({
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {writingMate ? (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-            <figure className="flex h-[70vh] shrink-0 flex-col">
-              <figcaption className="shrink-0 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <div className="relative min-h-0 min-w-0 flex-1 bg-background">
+            <div className="absolute bottom-[2%] right-[14%] z-10 h-2/3 w-2/3 overflow-hidden rounded-md border border-white/85 bg-black shadow-[0_12px_40px_rgba(0,0,0,0.55)] hover:z-30">
+              <ReviewImage
+                assetId={asset.id}
+                alt={asset.originalFileName}
+                faces={faces}
+                selectedFaceId={selectedFaceId}
+                emphasizedFaceId={emphasizedFaceId}
+                onSelectFaceId={setSelectedFaceId}
+                onHoverFaceId={setHoveredFaceId}
+                onUnknownFace={setSelectedFaceId}
+                canPrev={false}
+                canNext={false}
+                onNavigate={go}
+                positionLabel=""
+                showNavigation={false}
+              />
+              <span className="pointer-events-none absolute left-2 top-2 z-30 rounded-sm bg-black/70 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/80">
                 Picture
-              </figcaption>
-              <div className="relative min-h-0 flex-1">
-                <ReviewImage
-                  assetId={asset.id}
-                  alt={asset.originalFileName}
-                  faces={faces}
-                  selectedFaceId={selectedFaceId}
-                  emphasizedFaceId={emphasizedFaceId}
-                  onSelectFaceId={setSelectedFaceId}
-                  onHoverFaceId={setHoveredFaceId}
-                  onUnknownFace={setSelectedFaceId}
-                  canPrev={Boolean(prevId)}
-                  canNext={Boolean(nextId)}
-                  onNavigate={go}
-                  positionLabel={
-                    index >= 0 ? `${index + 1} / ${ids.length}` : ""
-                  }
-                />
-              </div>
-            </figure>
-            <figure className="flex h-[70vh] shrink-0 flex-col border-t border-border">
-              <figcaption className="shrink-0 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              </span>
+            </div>
+            <div className="absolute right-[2%] top-[2%] z-20 h-2/3 w-2/3 overflow-hidden rounded-md border border-white/85 bg-black shadow-[0_12px_40px_rgba(0,0,0,0.55)]">
+              <ReviewImage
+                assetId={writingMate.id}
+                alt={writingMate.originalFileName}
+                faces={[]}
+                selectedFaceId={null}
+                emphasizedFaceId={null}
+                onSelectFaceId={() => {}}
+                onHoverFaceId={() => {}}
+                onUnknownFace={() => {}}
+                canPrev={false}
+                canNext={false}
+                onNavigate={go}
+                positionLabel=""
+                showNavigation={false}
+              />
+              <span className="pointer-events-none absolute left-2 top-2 z-30 rounded-sm bg-black/70 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/80">
                 Message
-              </figcaption>
-              <div className="relative min-h-0 flex-1">
-                <ReviewImage
-                  assetId={writingMate.id}
-                  alt={writingMate.originalFileName}
-                  faces={[]}
-                  selectedFaceId={null}
-                  emphasizedFaceId={null}
-                  onSelectFaceId={() => {}}
-                  onHoverFaceId={() => {}}
-                  onUnknownFace={() => {}}
-                  canPrev={false}
-                  canNext={false}
-                  onNavigate={go}
-                  positionLabel=""
-                  showNavigation={false}
-                />
-              </div>
-            </figure>
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              disabled={!prevId}
+              aria-label="Previous photo"
+              className="absolute left-2 top-1/2 z-40 size-11 -translate-y-1/2 bg-black/55 text-white shadow-md hover:bg-black/75 disabled:opacity-30"
+              onClick={() => go(-1)}
+            >
+              <ChevronLeft className="size-6" />
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              disabled={!nextId}
+              aria-label="Next photo"
+              className="absolute right-2 top-1/2 z-40 size-11 -translate-y-1/2 bg-black/55 text-white shadow-md hover:bg-black/75 disabled:opacity-30"
+              onClick={() => go(1)}
+            >
+              <ChevronRight className="size-6" />
+            </Button>
+            {index >= 0 ? (
+              <span className="pointer-events-none absolute bottom-2 left-1/2 z-40 -translate-x-1/2 rounded-md bg-black/55 px-2 py-0.5 text-xs tabular-nums text-white/90 shadow-md">
+                {index + 1} / {ids.length}
+              </span>
+            ) : null}
           </div>
         ) : (
           <ReviewImage
@@ -194,9 +218,21 @@ export function ReviewWorkspace({
           />
         )}
         <aside className="min-h-0 w-full shrink-0 space-y-6 overflow-y-auto border-t border-border p-4 lg:w-80 lg:border-t-0 lg:border-l">
-          {transcript ? <PostcardTranscriptFields sections={transcript} /> : null}
+          <ReviewComments
+            key={`comments-${asset.id}`}
+            albumId={album.id}
+            assetId={asset.id}
+            targetUserId={targetUserId}
+          />
+          {transcript ? (
+            <PostcardTranscriptFields
+              key={parsePostcardFileName(asset.originalFileName)?.stamp ?? asset.id}
+              pairId={parsePostcardFileName(asset.originalFileName)?.stamp ?? ""}
+              sections={transcript}
+            />
+          ) : null}
           <ReviewDescription
-            key={asset.id}
+            key={`description-${asset.id}`}
             asset={asset}
             onAssetUpdated={setAsset}
           />
@@ -208,12 +244,6 @@ export function ReviewWorkspace({
             onSelectFaceId={setSelectedFaceId}
             onHoverFaceId={setHoveredFaceId}
             onPersonAssigned={onPersonAssigned}
-          />
-          <ReviewComments
-            key={asset.id}
-            albumId={album.id}
-            assetId={asset.id}
-            targetUserId={targetUserId}
           />
         </aside>
       </div>

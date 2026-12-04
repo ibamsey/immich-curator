@@ -259,6 +259,7 @@ export function AlbumsWorkspace({
           </p>
         ) : (
           <QueryableAssetGridSection
+            key={exploreAlbum.id}
             ref={exploreGridRef}
             scope={{ mode: "album", albumId: exploreAlbum.id }}
             storageKey={`albums:${exploreAlbum.id}`}

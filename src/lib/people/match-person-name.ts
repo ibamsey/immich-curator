@@ -1,6 +1,7 @@
 import { levenshtein } from "@/lib/people/name-similarity-groups";
 import {
   expandGivenName,
+  personalNameTokens,
   type ParsedPersonName,
 } from "@/lib/people/parse-person-name";
 
@@ -9,7 +10,7 @@ export type NameMatchGrade = "exact" | "form" | "spelling" | "partial" | "patter
 export type NameCandidate = {
   given: string[];
   surname: string | null;
-  maidenName?: string | null;
+  birthSurname?: string | null;
   nicknames?: string[];
   /** Married surnames (usually from spouses). */
   marriedSurnames?: string[];
@@ -48,13 +49,17 @@ export function matchParsedNames(
     }
   }
 
-  if (query.unknownParts.includes("given") && query.unknownParts.includes("surname")) {
+  if (
+    query.unknownParts.includes("given") &&
+    query.unknownParts.includes("surname")
+  ) {
     return null;
   }
 
   const givenOk =
     givenHit?.ok ??
-    (query.unknownParts.includes("given") || query.given.length === 0);
+    (query.unknownParts.includes("given") ||
+      (query.given.length === 0 && query.middle.length === 0));
   const surnameOk =
     surnameHit?.ok ??
     (query.unknownParts.includes("surname") || !query.surname);
@@ -105,7 +110,8 @@ type PartKind = "exact" | "form" | "other-given" | "spelling" | "pattern" | "mar
 type PartHit = { ok: boolean; kind: PartKind; via: string };
 
 function queryGivenTokens(query: ParsedPersonName): string[] {
-  if (query.given.length > 0) return query.given;
+  const tokens = personalNameTokens(query);
+  if (tokens.length > 0) return tokens;
   return query.alternates;
 }
 
@@ -184,26 +190,33 @@ function bestSurnameMatch(
   if (query.unknownParts.includes("surname") || !query.surname) {
     return { ok: true, kind: "unknown", via: "surname unknown" };
   }
-  const surnames: Array<{ value: string; kind: "birth" | "married" | "maiden" }> = [];
+  const surnames: Array<{ value: string; kind: "birth" | "married" | "former" }> =
+    [];
   if (candidate.surname) surnames.push({ value: candidate.surname, kind: "birth" });
-  if (candidate.maidenName) surnames.push({ value: candidate.maidenName, kind: "maiden" });
+  if (candidate.birthSurname) {
+    surnames.push({ value: candidate.birthSurname, kind: "birth" });
+  }
   for (const married of candidate.marriedSurnames ?? []) {
     surnames.push({ value: married, kind: "married" });
   }
-  if (query.maidenName) {
-    surnames.push({ value: query.maidenName, kind: "maiden" });
+  if (query.birthSurname) {
+    surnames.push({ value: query.birthSurname, kind: "birth" });
+  }
+  if (query.formerSurname) {
+    surnames.push({ value: query.formerSurname, kind: "former" });
   }
 
   let best: PartHit | null = null;
   const q = query.surname;
   for (const entry of surnames) {
     if (norm(q) === norm(entry.value)) {
-      const kind = entry.kind === "married" || entry.kind === "maiden" ? "married" : "exact";
+      const kind =
+        entry.kind === "married" || entry.kind === "former" ? "married" : "exact";
       const via =
         entry.kind === "married"
           ? `married surname ${entry.value}`
-          : entry.kind === "maiden"
-            ? `maiden name ${entry.value}`
+          : entry.kind === "former"
+            ? `former surname ${entry.value}`
             : `surname ${entry.value}`;
       best = pickPart(best, { ok: true, kind, via });
       continue;
@@ -216,13 +229,13 @@ function bestSurnameMatch(
       });
     }
   }
-  if (query.maidenName) {
+  if (query.birthSurname) {
     for (const entry of surnames) {
-      if (norm(query.maidenName) === norm(entry.value)) {
+      if (norm(query.birthSurname) === norm(entry.value)) {
         best = pickPart(best, {
           ok: true,
           kind: "married",
-          via: `maiden name ${query.maidenName}`,
+          via: `birth surname ${query.birthSurname}`,
         });
       }
     }

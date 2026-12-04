@@ -2,12 +2,12 @@ import { connection } from "next/server";
 import { ReviewerAlbumGrid } from "@/components/reviewer/reviewer-album-grid";
 import { ReviewerShell } from "@/components/reviewer/reviewer-shell";
 import { getCuratorEnv } from "@/lib/config/env";
-import { getAlbum, getAlbumAssets, getAllAlbums } from "@/lib/immich/albums";
+import { getAlbum, getAllAlbums } from "@/lib/immich/albums";
 import { loadShellContext } from "@/lib/server/shell-context";
-import type { ImmichAlbum, ImmichAsset } from "@/lib/immich/types";
+import type { ImmichAlbum } from "@/lib/immich/types";
 
 type GridLoad =
-  | { ok: true; albums: ImmichAlbum[]; album: ImmichAlbum | null; assets: ImmichAsset[] }
+  | { ok: true; albums: ImmichAlbum[]; album: ImmichAlbum | null }
   | { ok: false; message: string };
 
 async function loadGrid(albumId: string | undefined): Promise<GridLoad> {
@@ -16,13 +16,12 @@ async function loadGrid(albumId: string | undefined): Promise<GridLoad> {
     const albums = await getAllAlbums();
     const selectedId = albumId ?? env.defaultAlbumId ?? albums[0]?.id;
     if (!selectedId) {
-      return { ok: true, albums, album: null, assets: [] };
+      return { ok: true, albums, album: null };
     }
     const album =
       albums.find((item) => item.id === selectedId) ??
       (await getAlbum(selectedId));
-    const assets = await getAlbumAssets(album.id);
-    return { ok: true, albums, album, assets };
+    return { ok: true, albums, album };
   } catch (e) {
     return {
       ok: false,
@@ -55,9 +54,9 @@ export async function ReviewerData({ searchParams }: ReviewerDataProps) {
   return (
     <ReviewerShell connectionOk={shell.connectionOk}>
       <ReviewerAlbumGrid
+        key={data.album?.id ?? "none"}
         albums={data.albums}
         album={data.album}
-        assets={data.assets}
       />
     </ReviewerShell>
   );

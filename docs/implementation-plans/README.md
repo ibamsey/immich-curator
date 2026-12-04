@@ -60,5 +60,6 @@ Create `IP-YYYY-MM-DD-slug.md`:
 | [IP-2026-11-21-investigation-findings.md](./IP-2026-11-21-investigation-findings.md) | Investigation refs, sessions, and findings view | Done |
 | [IP-2026-12-02-postcard-pair-presentation.md](./IP-2026-12-02-postcard-pair-presentation.md) | Postcard pair tiles in Explore | Done |
 | [IP-2026-12-02-postcard-transcription.md](./IP-2026-12-02-postcard-transcription.md) | Postcard transcription batch and Gramps storage | In progress |
+| [IP-2026-12-04-person-postcard-references.md](./IP-2026-12-04-person-postcard-references.md) | People RHS References tab + attribution index | Draft |
 
 Suggested first plan: `IP-*-immich-api-client-and-album-list` after UC for album queue exists.

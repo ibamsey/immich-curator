@@ -47,10 +47,14 @@ export async function resolveName(input: {
     if (!person.named) continue;
     const match = matchParsedNames(parsed, {
       given: person.parsed.given.length
-        ? [...person.parsed.given, ...person.parsed.uncertain.wildcards]
+        ? [
+            ...person.parsed.given,
+            ...person.parsed.middle,
+            ...person.parsed.uncertain.wildcards,
+          ]
         : person.parsed.alternates,
       surname: person.parsed.surname,
-      maidenName: person.parsed.maidenName,
+      birthSurname: person.parsed.birthSurname,
       nicknames: person.parsed.nicknames,
     });
     if (!match) continue;

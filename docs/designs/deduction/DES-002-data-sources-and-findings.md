@@ -121,7 +121,7 @@ A name can fall in more than one row. The names also include duplicates under di
 | `Lillian Bamsey` | Lilian Helena Brian | Spelling; married surname against birth surname |
 | `Edna Harvey (nee Brain))` | Edna Philis Brain | Married surname; maiden name in the convention |
 
-None would be found by comparing the two names as text. A search of `find_people` for "Ned" returns the linked Ned, no other Edward, and all seven `(nee …)` names. Reading and matching names is specified in [D-DES-009](./DES-009-names-and-transcription-conventions.md).
+None would be found by comparing the two names as text. A search of `find_people` for "Ned" returns the linked Ned, no other Edward, and all seven `(nee …)` names. Reading, matching, and the compliance class of each form above are specified in [D-DES-009](./DES-009-names-and-transcription-conventions.md). The counts here are the 2026-11-21 survey, not the catalogue rules.
 
 **Descriptions fall into recognisable kinds** (a description can be several):
 

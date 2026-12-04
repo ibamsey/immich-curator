@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ImmichActivity } from "@/lib/immich/types";
 
 type ReviewCommentsProps = {
@@ -35,6 +34,7 @@ export function ReviewComments({
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [posting, setPosting] = useState(false);
+  const postingRef = useRef(false);
 
   const load = useCallback(() => {
     const q = new URLSearchParams({ albumId, assetId });
@@ -69,9 +69,10 @@ export function ReviewComments({
     };
   }, [load]);
 
-  async function handlePost() {
+  async function saveOnBlur() {
     const text = draft.trim();
-    if (!text || posting) return;
+    if (!text || postingRef.current) return;
+    postingRef.current = true;
     setPosting(true);
     setError(null);
     try {
@@ -90,19 +91,34 @@ export function ReviewComments({
         setError(data.error ?? "Failed to post comment");
         return;
       }
-      setDraft("");
+      setDraft((current) => (current.trim() === text ? "" : current));
       const items = await load();
       setActivities(items);
     } catch {
       setError("Failed to post comment");
     } finally {
+      postingRef.current = false;
       setPosting(false);
     }
   }
 
   return (
     <section className="space-y-2">
-      <h2 className="text-sm font-medium">Comments</h2>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-sm font-medium">Comments</h2>
+        {posting ? (
+          <p className="text-xs text-muted-foreground">Saving…</p>
+        ) : null}
+      </div>
+      <textarea
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => void saveOnBlur()}
+        rows={3}
+        placeholder="Add a comment…"
+        aria-label="Add a comment"
+        className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+      />
       {loading ? (
         <p className="text-xs text-muted-foreground">Loading comments…</p>
       ) : null}
@@ -131,28 +147,6 @@ export function ReviewComments({
           );
         })}
       </ul>
-      <textarea
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            void handlePost();
-          }
-        }}
-        rows={2}
-        disabled={posting}
-        placeholder="Add a comment…"
-        className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
-      />
-      <Button
-        type="button"
-        size="sm"
-        disabled={posting || !draft.trim()}
-        onClick={() => void handlePost()}
-      >
-        Add comment
-      </Button>
     </section>
   );
 }

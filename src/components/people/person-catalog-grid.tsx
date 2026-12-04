@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TreePine } from "lucide-react";
+import { Plus, TreePine } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { GRAMPS_LINKS_CHANGED } from "@/lib/gramps/link-changed";
+import { GRAMPS_LINKS_CHANGED, notifyGrampsLinksChanged } from "@/lib/gramps/link-changed";
 import { personThumbnailPath } from "@/lib/immich/person-thumbnail-path";
 import { PersonIdentityEditor } from "@/components/people/person-identity-editor";
 import type { ImmichPerson } from "@/lib/immich/types";
 import { personDisplayName } from "@/lib/people/anonymous-person-label";
+import { canCreateGrampsPerson } from "@/lib/people/gramps-person-from-name";
 
 type PersonCatalogGridProps = {
   people: ImmichPerson[];
@@ -52,6 +53,33 @@ function PersonCatalogTile({
   sharedPhotoCount?: number;
   grampsLinked: boolean;
 }) {
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const label = personDisplayName(person, "Person");
+  const canAdd = !grampsLinked && canCreateGrampsPerson(person.name);
+
+  const addToGramps = async () => {
+    setAdding(true);
+    setAddError(null);
+    try {
+      const res = await fetch("/api/gramps/people/from-immich", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ immichPersonId: person.id }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { message?: string } | null;
+        setAddError(data?.message ?? "Could not add this person to Gramps");
+        return;
+      }
+      notifyGrampsLinksChanged();
+    } catch {
+      setAddError("Could not add this person to Gramps");
+    } finally {
+      setAdding(false);
+    }
+  };
+
   return (
     <div
       id={`person-catalog-${person.id}`}
@@ -61,31 +89,45 @@ function PersonCatalogTile({
         selected && "ring-2 ring-primary ring-offset-2 ring-offset-background",
       )}
     >
-      <button
-        type="button"
-        onClick={onSelect}
-        className="relative aspect-square w-full overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={personThumbnailPath(person.id)}
-          alt={personDisplayName(person, "Person")}
-          loading="lazy"
-          className="size-full object-cover"
-        />
+      <div className="relative aspect-square w-full">
+        <button
+          type="button"
+          onClick={onSelect}
+          className="size-full overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={personThumbnailPath(person.id)}
+            alt={label}
+            loading="lazy"
+            className="size-full object-cover"
+          />
+          {sharedPhotoCount != null ? (
+            <SharedPhotoCountBadge count={sharedPhotoCount} />
+          ) : null}
+        </button>
         {grampsLinked ? (
           <span
-            className="absolute left-0.5 top-0.5 z-10 flex size-5 items-center justify-center rounded-sm bg-background/90 text-foreground shadow"
+            className="pointer-events-none absolute left-0.5 top-0.5 z-10 flex size-5 items-center justify-center rounded-sm bg-background/90 text-foreground shadow"
             title="Linked to Gramps"
           >
             <TreePine className="size-3" aria-hidden />
             <span className="sr-only">Linked to Gramps</span>
           </span>
+        ) : canAdd ? (
+          <button
+            type="button"
+            className="absolute left-0.5 top-0.5 z-10 flex h-5 items-center gap-px rounded-sm bg-background/90 px-0.5 text-foreground shadow hover:bg-background disabled:opacity-50"
+            title="Add this person to Gramps"
+            aria-label={`Add ${label} to Gramps`}
+            disabled={adding}
+            onClick={() => void addToGramps()}
+          >
+            <TreePine className="size-3" aria-hidden />
+            <Plus className="size-2.5" aria-hidden />
+          </button>
         ) : null}
-        {sharedPhotoCount != null ? (
-          <SharedPhotoCountBadge count={sharedPhotoCount} />
-        ) : null}
-      </button>
+      </div>
       <div className="p-2" onClick={(e) => e.stopPropagation()}>
         <PersonIdentityEditor
           person={person}
@@ -95,6 +137,9 @@ function PersonCatalogTile({
           onPersonUpdated={onPersonUpdated}
           onPersonMerged={onPersonMerged}
         />
+        {addError ? (
+          <p className="mt-1 text-xs text-destructive">{addError}</p>
+        ) : null}
       </div>
     </div>
   );

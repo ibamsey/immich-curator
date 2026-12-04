@@ -15,6 +15,7 @@ import {
   type AssetPreviewTarget,
 } from "@/components/grid/asset-preview-modal";
 import type { ImmichAssetWithEnrichment } from "@/lib/immich/types";
+import { GridLoadSentinel } from "@/components/grid/grid-load-sentinel";
 import { useAssetGridQuery } from "@/components/grid/use-asset-grid-query";
 import { useScanDefaultDpi } from "@/components/grid/use-scan-default-dpi";
 import type { GridQuery, GridQueryScope } from "@/lib/assets/grid-query-types";
@@ -106,7 +107,11 @@ export const QueryableAssetGridSection = forwardRef<
     groups,
     total,
     loading,
+    loadingMore,
+    hasMore,
     error,
+    loadMoreError,
+    loadMore,
     removeAsset,
     refetch,
   } = useAssetGridQuery(scope, storageKey, {
@@ -161,10 +166,9 @@ export const QueryableAssetGridSection = forwardRef<
       }))
       .filter((group) => group.assets.length > 0);
   }, [groups, postcardCollapse]);
-  const displayTotal = Math.max(
-    0,
-    total - (postcardCollapse?.hiddenWritingCount ?? 0),
-  );
+  const displayTotal = hasMore
+    ? total
+    : Math.max(0, total - (postcardCollapse?.hiddenWritingCount ?? 0));
 
   useEffect(() => {
     onTotalChange?.(displayTotal);
@@ -172,10 +176,11 @@ export const QueryableAssetGridSection = forwardRef<
 
   useEffect(() => {
     if (!selectedId) return;
-    if (!loading && !assets.some((a) => a.id === selectedId)) {
+    if (loading || loadingMore || hasMore) return;
+    if (!assets.some((a) => a.id === selectedId)) {
       onSelectionLost?.();
     }
-  }, [assets, selectedId, loading, onSelectionLost]);
+  }, [assets, selectedId, loading, loadingMore, hasMore, onSelectionLost]);
 
   useEffect(() => {
     onVisibleAssetIdsChange?.(displayAssets.map((asset) => asset.id));
@@ -190,7 +195,7 @@ export const QueryableAssetGridSection = forwardRef<
           onQueryChange={setQuery}
           total={displayTotal}
           showing={displayAssets.length}
-          loading={loading}
+          loading={loading && assets.length === 0}
         />
       ) : null}
       {error ? (
@@ -200,31 +205,53 @@ export const QueryableAssetGridSection = forwardRef<
           Loading photos…
         </p>
       ) : (
-        <GroupedAssetGrid
-          assets={displayAssets}
-          groups={displayGroups}
-          selectedId={selectedId}
-          onSelect={onSelect}
-          layout={layout}
-          onOpenInExplore={onOpenInExplore}
-          onPreviewOpen={
-            openGridPreview
-              ? (asset) => {
-                  setGridPreviewAsset(asset);
-                  setGridPreviewOpen(true);
-                }
-              : undefined
-          }
-          scanDefaultDpi={scanDefaultDpi}
-          personLinkedFacesByAsset={peopleHints}
-          multiSelectedIds={multiSelectedIds}
-          selectionMode={selectionMode}
-          onToggleMultiSelect={onToggleMultiSelect}
-          onToggleGroupSelect={onToggleGroupSelect}
-          postcardMates={postcardCollapse?.matesByPictureId}
-          fitImageWidth={fitImageWidth}
-          postcardTranscripts={postcardTranscripts}
-        />
+        <>
+          {displayAssets.length > 0 ? (
+            <GroupedAssetGrid
+              assets={displayAssets}
+              groups={displayGroups}
+              selectedId={selectedId}
+              onSelect={onSelect}
+              layout={layout}
+              onOpenInExplore={onOpenInExplore}
+              onPreviewOpen={
+                openGridPreview
+                  ? (asset) => {
+                      setGridPreviewAsset(asset);
+                      setGridPreviewOpen(true);
+                    }
+                  : undefined
+              }
+              scanDefaultDpi={scanDefaultDpi}
+              personLinkedFacesByAsset={peopleHints}
+              multiSelectedIds={multiSelectedIds}
+              selectionMode={selectionMode}
+              onToggleMultiSelect={onToggleMultiSelect}
+              onToggleGroupSelect={onToggleGroupSelect}
+              postcardMates={postcardCollapse?.matesByPictureId}
+              fitImageWidth={fitImageWidth}
+              postcardTranscripts={postcardTranscripts}
+            />
+          ) : hasMore || loadingMore ? null : (
+            <GroupedAssetGrid
+              assets={displayAssets}
+              groups={displayGroups}
+              selectedId={selectedId}
+              onSelect={onSelect}
+              layout={layout}
+              onOpenInExplore={onOpenInExplore}
+              scanDefaultDpi={scanDefaultDpi}
+              personLinkedFacesByAsset={peopleHints}
+              fitImageWidth={fitImageWidth}
+            />
+          )}
+          <GridLoadSentinel
+            hasMore={hasMore}
+            loadingMore={loadingMore}
+            error={loadMoreError}
+            onLoadMore={loadMore}
+          />
+        </>
       )}
       {openGridPreview ? (
         <AssetPreviewModal

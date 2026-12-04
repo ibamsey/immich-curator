@@ -128,7 +128,7 @@ export function ExploreWorkspace({
     setFullPreviewOpen(true);
   }, []);
 
-  const transcripts = usePostcardTranscripts(
+  const { transcripts, replaceTranscript } = usePostcardTranscripts(
     gridAssets.map((item) => item.originalFileName),
     transcriptRefresh,
   );
@@ -209,6 +209,12 @@ export function ExploreWorkspace({
         defaultScanDpi={scanDefaultDpi}
         writingMate={writingMate}
         transcript={selectedTranscript}
+        onTranscriptSaved={(sections) => {
+          const pairId = detail
+            ? parsePostcardFileName(detail.originalFileName)?.stamp
+            : null;
+          if (pairId) replaceTranscript(pairId, sections);
+        }}
         onOpenFullPreview={openFullPreview}
       />
     </div>
@@ -228,6 +234,7 @@ export function ExploreWorkspace({
       panelContent={panelContent}
     >
       <QueryableAssetGridSection
+        key={album.id}
         ref={gridRef}
         scope={{ mode: "album", albumId: album.id }}
         storageKey={`explore:${album.id}:by-capture-date`}

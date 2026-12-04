@@ -33,9 +33,11 @@ export type PostcardPartition = {
 
 const EMPTY_SECTIONS: TranscriptSections = {
   message: "Not present",
+  attribution: "Not present",
   address: "Not present",
   other: "Not present",
   postmark: "Not present",
+  location: "Not present",
   stamp: "Not present",
   postingDate: "unknown",
   dateBasis: "Not present",
@@ -52,9 +54,11 @@ export function sectionsCountAsTranscription(value: unknown): boolean {
   const row = value as Partial<TranscriptSections>;
   return countsAsTranscription({
     message: sectionText(row.message, EMPTY_SECTIONS.message),
+    attribution: sectionText(row.attribution, EMPTY_SECTIONS.attribution),
     address: sectionText(row.address, EMPTY_SECTIONS.address),
     other: sectionText(row.other, EMPTY_SECTIONS.other),
     postmark: sectionText(row.postmark, EMPTY_SECTIONS.postmark),
+    location: sectionText(row.location, EMPTY_SECTIONS.location),
     stamp: sectionText(row.stamp, EMPTY_SECTIONS.stamp),
     postingDate: sectionText(row.postingDate, EMPTY_SECTIONS.postingDate),
     dateBasis: sectionText(row.dateBasis, EMPTY_SECTIONS.dateBasis),

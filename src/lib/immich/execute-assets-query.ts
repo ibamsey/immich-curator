@@ -1,6 +1,7 @@
 import { applyClientQueryPhase } from "@/lib/assets/apply-grid-query";
 import { defaultComputeContext } from "@/lib/assets/compute-context";
 import { normalizeGridAsset } from "@/lib/assets/grid-asset";
+import { searchPageHasMore } from "@/lib/assets/grid-page";
 import { loadCuratorConfig } from "@/lib/config/curator-config.server";
 import type {
   AssetQueryResult,
@@ -47,9 +48,7 @@ export async function executeAssetsQuery(
       method: "POST",
       body: JSON.stringify(body),
     }),
-    scope.mode === "personShared"
-      ? getSearchStatisticsTotal(statsBody)
-      : Promise.resolve(null as number | null),
+    getSearchStatisticsTotal(statsBody),
   ]);
 
   const normalized = data.assets.items.map(normalizeGridAsset);
@@ -61,10 +60,17 @@ export async function executeAssetsQuery(
     clientFilters,
     computeCtx,
   );
+  const reportedTotal = exactTotal ?? data.assets.total;
 
   return {
     assets,
-    total: exactTotal ?? data.assets.total,
+    total: reportedTotal,
     groups,
+    hasMore: searchPageHasMore(
+      data.assets.items.length,
+      page,
+      size,
+      reportedTotal,
+    ),
   };
 }

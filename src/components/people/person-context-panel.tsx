@@ -105,6 +105,7 @@ function PersonContextPanelBody({
         {panelView === "photos" ? (
           <>
             <QueryableAssetGridSection
+              key={person.id}
               scope={{ mode: "personShared", personId: person.id }}
               storageKey={null}
               selectedId={selectedAssetId}

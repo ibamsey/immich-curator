@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { getCuratorEnv, hasOperatorApiKey } from "@/lib/config/env";
-import { getAlbum, getAlbumAssets } from "@/lib/immich/albums";
-import { resolveExploreForAsset } from "@/lib/immich/explore-context";
+import { getAlbum, getAlbumsForAsset } from "@/lib/immich/albums";
+import { getSharedAlbumIds } from "@/lib/immich/shared-album-scope";
 import { resolveOperatorUserIdCached } from "@/lib/immich/users";
 import { ExploreWorkspace } from "@/components/explore/explore-workspace";
 import { ConfigError } from "@/components/config-error";
@@ -26,17 +26,30 @@ async function loadExploreData(
     const operatorUserId = await resolveOperatorUserIdCached();
 
     if (assetId) {
-      const ctx = await resolveExploreForAsset(
-        assetId,
-        operatorUserId,
-        env.defaultAlbumId ?? null,
-        albumId ?? null,
-      );
+      const [forAsset, sharedIds] = await Promise.all([
+        getAlbumsForAsset(assetId),
+        getSharedAlbumIds(operatorUserId),
+      ]);
+      const shared = new Set(sharedIds);
+      const album =
+        (albumId && forAsset.find((item) => item.id === albumId && shared.has(item.id))) ||
+        forAsset.find((item) => shared.has(item.id)) ||
+        (env.defaultAlbumId
+          ? forAsset.find((item) => item.id === env.defaultAlbumId)
+          : undefined) ||
+        forAsset[0] ||
+        (env.defaultAlbumId ? await getAlbum(env.defaultAlbumId) : null);
+      if (!album) {
+        return {
+          ok: false,
+          message: "No shared album available for Explore context.",
+        };
+      }
       return {
         ok: true,
-        album: ctx.album,
-        assets: ctx.assets,
-        initialSelectedAssetId: ctx.selectedAssetId,
+        album,
+        assets: [],
+        initialSelectedAssetId: assetId,
       };
     }
 
@@ -48,11 +61,10 @@ async function loadExploreData(
       };
     }
     const album = await getAlbum(env.defaultAlbumId);
-    const assets = await getAlbumAssets(env.defaultAlbumId);
     return {
       ok: true,
       album,
-      assets,
+      assets: [],
       initialSelectedAssetId: null,
     };
   } catch (e) {

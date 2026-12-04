@@ -512,6 +512,7 @@ export function GrampsLinkedFaceControls({
 }) {
   const [linked, setLinked] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
     fetch(`/api/gramps/links?immichPersonId=${encodeURIComponent(personId)}`)
@@ -548,7 +549,12 @@ export function GrampsLinkedFaceControls({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ immichPersonId: personId, assetId }),
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { message?: string } | null;
+        setCreateError(data?.message ?? "Could not add this person to Gramps");
+        return;
+      }
+      setCreateError(null);
       setLinked(true);
       notifyGrampsLinksChanged();
     } finally {
@@ -581,7 +587,7 @@ export function GrampsLinkedFaceControls({
       size="icon-xs"
       className="size-5 shrink-0 text-muted-foreground hover:text-foreground"
       disabled={busy}
-      title="Create a Gramps person and attach this photo"
+      title={createError ?? "Create a Gramps person and attach this photo"}
       aria-label="Create a Gramps person and attach this photo"
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => {

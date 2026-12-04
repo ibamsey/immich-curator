@@ -1,13 +1,26 @@
 import { getCuratorEnv } from "@/lib/config/env";
+import { attachmentContentDisposition } from "@/lib/immich/asset-original-path";
 import { immichFetch } from "@/lib/immich/client";
 
 type Params = { params: Promise<{ assetId: string }> };
+
+function originalHeaders(request: Request, contentType: string): Headers {
+  const headers = new Headers({
+    "Content-Type": contentType,
+    "Cache-Control": "private, max-age=3600",
+  });
+  const filename = new URL(request.url).searchParams.get("filename")?.trim();
+  if (filename) {
+    headers.set("Content-Disposition", attachmentContentDisposition(filename));
+  }
+  return headers;
+}
 
 async function originalFromImmich(assetId: string, method: "GET" | "HEAD") {
   return immichFetch(`/api/assets/${assetId}/original`, { method });
 }
 
-export async function HEAD(_request: Request, { params }: Params) {
+export async function HEAD(request: Request, { params }: Params) {
   try {
     const { assetId } = await params;
     const res = await originalFromImmich(assetId, "HEAD");
@@ -17,10 +30,7 @@ export async function HEAD(_request: Request, { params }: Params) {
     const contentType = res.headers.get("content-type") ?? "application/octet-stream";
     return new Response(null, {
       status: res.status,
-      headers: {
-        "Content-Type": contentType,
-        "Cache-Control": "private, max-age=3600",
-      },
+      headers: originalHeaders(request, contentType),
     });
   } catch {
     getCuratorEnv();
@@ -28,7 +38,7 @@ export async function HEAD(_request: Request, { params }: Params) {
   }
 }
 
-export async function GET(_request: Request, { params }: Params) {
+export async function GET(request: Request, { params }: Params) {
   try {
     const { assetId } = await params;
     const res = await originalFromImmich(assetId, "GET");
@@ -37,10 +47,7 @@ export async function GET(_request: Request, { params }: Params) {
     }
     const contentType = res.headers.get("content-type") ?? "application/octet-stream";
     return new Response(res.body, {
-      headers: {
-        "Content-Type": contentType,
-        "Cache-Control": "private, max-age=3600",
-      },
+      headers: originalHeaders(request, contentType),
     });
   } catch {
     getCuratorEnv();

@@ -1,8 +1,10 @@
 export type TranscriptSections = {
   message: string;
+  attribution: string;
   address: string;
   other: string;
   postmark: string;
+  location: string;
   stamp: string;
   postingDate: string;
   dateBasis: string;
@@ -11,9 +13,11 @@ export type TranscriptSections = {
 
 const HEADINGS: { key: keyof TranscriptSections; label: string }[] = [
   { key: "message", label: "message" },
+  { key: "attribution", label: "attribution" },
   { key: "address", label: "address" },
   { key: "other", label: "other handwriting" },
   { key: "postmark", label: "postmark" },
+  { key: "location", label: "location" },
   { key: "stamp", label: "stamp" },
   { key: "postingDate", label: "posting date" },
   { key: "dateBasis", label: "date basis" },
@@ -23,9 +27,11 @@ const HEADINGS: { key: keyof TranscriptSections; label: string }[] = [
 
 export const TRANSCRIPT_FIELD_LABELS: { key: keyof TranscriptSections; label: string }[] = [
   { key: "message", label: "Message" },
+  { key: "attribution", label: "Attribution" },
   { key: "address", label: "Address" },
   { key: "other", label: "Other handwriting" },
   { key: "postmark", label: "Postmark" },
+  { key: "location", label: "Location" },
   { key: "stamp", label: "Stamp" },
   { key: "postingDate", label: "Posting date" },
   { key: "dateBasis", label: "Date basis" },
@@ -44,6 +50,11 @@ function headingKey(line: string): keyof TranscriptSections | null {
   return HEADINGS.find((heading) => heading.label === stripped)?.key ?? null;
 }
 
+/** A markdown fence the model wrapped around a section, such as ```text. */
+function isFenceLine(line: string): boolean {
+  return /^\s*```[\w-]*\s*$/.test(line);
+}
+
 /** Split a model reply into the prompt sections. Null when no heading is present. */
 export function parseSections(text: string): TranscriptSections | null {
   const sections = {} as TranscriptSections;
@@ -59,7 +70,7 @@ export function parseSections(text: string): TranscriptSections | null {
       found = true;
       continue;
     }
-    if (current) buffers[current].push(line);
+    if (current && !isFenceLine(line)) buffers[current].push(line);
   }
   if (!found) return null;
   for (const heading of TRANSCRIPT_FIELD_LABELS) {
@@ -69,7 +80,7 @@ export function parseSections(text: string): TranscriptSections | null {
   return sections;
 }
 
-function sectionHasText(value: string): boolean {
+export function sectionHasText(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed || /^(not present|unreadable|unknown)\.?$/i.test(trimmed)) return false;
   const stripped = trimmed
@@ -102,6 +113,36 @@ export function formatTranscriptNote(
   const lines = [`Transcript: draft (external, ${isoDate})`, ""];
   for (const heading of TRANSCRIPT_FIELD_LABELS) {
     lines.push(heading.label, sections[heading.key], "");
+  }
+  return lines.join("\n").trimEnd();
+}
+
+/** Blank sections are stored as `Not present`, matching a parsed note. */
+export function canonicalSections(sections: TranscriptSections): TranscriptSections {
+  const next = { ...sections };
+  for (const heading of TRANSCRIPT_FIELD_LABELS) {
+    next[heading.key] = sections[heading.key].trim() || "Not present";
+  }
+  return next;
+}
+
+/**
+ * Replace section bodies in an existing note. The status line stays so a
+ * curator edit is not recorded as a new external reading.
+ */
+export function rewriteTranscriptNote(
+  existing: string,
+  sections: TranscriptSections,
+  isoDate: string,
+): string {
+  const stored = canonicalSections(sections);
+  const first = existing.split(/\r?\n/, 1)[0]?.trim() ?? "";
+  const status = first.toLowerCase().startsWith("transcript:")
+    ? first
+    : `Transcript: draft (curator, ${isoDate})`;
+  const lines = [status, ""];
+  for (const heading of TRANSCRIPT_FIELD_LABELS) {
+    lines.push(heading.label, stored[heading.key], "");
   }
   return lines.join("\n").trimEnd();
 }

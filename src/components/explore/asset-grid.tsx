@@ -353,6 +353,7 @@ export function AssetGrid({
               writingMate={writingMate}
               fitImageWidth={fitImageWidth}
               transcript={transcript}
+              transcriptIconClassName="left-8"
             >
               {writingMate ? null : <GridFaceBoxes assetId={asset.id} />}
             </TileImages>

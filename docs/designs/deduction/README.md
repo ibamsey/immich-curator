@@ -16,7 +16,7 @@ Story [D-US-001](../../user-stories/deduction/US-001-identify-people-from-cursor
 | [D-DES-006](./DES-006-mcp-tool-specifications.md) | MCP tool specifications | The tools an identification agent needs, with inputs, outputs and backing API calls | Draft |
 | [D-DES-007](./DES-007-agent-prompts.md) | Agent prompts | Prompts for gathering information and scanning for links and associations | Draft |
 | [D-DES-008](./DES-008-letters-and-postcards.md) | Letters and postcards | How scanned and transcribed correspondence in Gramps becomes evidence, and how it connects to the photographs | Draft |
-| [D-DES-009](./DES-009-names-and-transcription-conventions.md) | Names and transcription conventions | How loose Immich names and uncertain readings are parsed, matched and written | Draft |
+| [D-DES-009](./DES-009-names-and-transcription-conventions.md) | Names and transcription conventions | The catalogue name grammar, compliance classes for current names, and how parsed names are matched | Draft |
 | [D-DES-010](./DES-010-investigations-ui.md) | Investigations card grid and editor | Curator nav, cards, and full-screen brief CRUD for `deduction_scope` | Draft |
 | [D-DES-011](./DES-011-investigation-findings-view.md) | Investigation findings view | Findings tab: sessions, evidence thumbnails, hypotheses, operator notes, short reference | Draft |
 
@@ -67,6 +67,7 @@ Supporting resources:
 | 2026-11-21 | Added letters and postcards (D-DES-008) and names and transcription conventions (D-DES-009). Updated the logic, model, dating, tools, prompts, brief and examples to match. |
 | 2026-11-21 | Added investigations Curator UI (D-DES-010). |
 | 2026-11-21 | Added the findings view (D-DES-011), sessions and short references (D-DES-004), session tools 37–38 (D-DES-006), charter v3 and summary v2 (D-DES-007), for D-US-004. |
+| 2026-12-04 | Reworked the person-name convention in D-DES-009: one grammar, compliance classes for amending current names, and the wrench in DES-012 applies those classes. |
 
 ## Survey date
 

@@ -8,7 +8,7 @@ import {
   anonymousPersonCode,
   personDisplayName,
 } from "@/lib/people/anonymous-person-label";
-import { normalizePersonName } from "@/lib/people/person-name-format";
+import { classifyPersonNameCompliance } from "@/lib/people/person-name-compliance";
 import { fetchMergeSuggestionIfNeeded } from "@/lib/people/person-name-merge-check";
 import { PersonMergeSuggestionPanel } from "@/components/people/person-merge-suggestion";
 import type { PersonMergeSuggestionRequest } from "@/lib/people/person-name-merge-check";
@@ -229,9 +229,21 @@ export function PersonIdentityEditor({
   ]);
 
   const onNormalizeName = () => {
-    const normalized = normalizePersonName(state.name);
-    setState((s) => ({ ...s, name: normalized, error: null }));
-    void commitNameChange(normalized);
+    const result = classifyPersonNameCompliance(state.name);
+    if (result.class === "decide") {
+      setState((s) => ({
+        ...s,
+        error: result.message ?? "This name does not match the catalogue form.",
+      }));
+      return;
+    }
+    if (result.class === "compliant") {
+      setState((s) => ({ ...s, error: null }));
+      return;
+    }
+    const canonical = result.conventional ?? state.name;
+    setState((s) => ({ ...s, name: canonical, error: null }));
+    void commitNameChange(canonical);
   };
 
   const dismissMergePrompt = () => {
@@ -347,8 +359,8 @@ export function PersonIdentityEditor({
             onClick={onNormalizeName}
             disabled={mergeLoading}
             className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            title="Trim and capitalize name"
-            aria-label="Normalize name formatting"
+            title="Check and format name"
+            aria-label="Check and format name"
           >
             <Wrench className="size-4" />
           </button>

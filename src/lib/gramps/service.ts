@@ -17,7 +17,7 @@ import {
   setImmichAttribute,
   type GrampsRecord,
 } from "@/lib/gramps/client";
-import { parsePersonName } from "@/lib/people/parse-person-name";
+import { grampsPersonFromImmichName } from "@/lib/people/gramps-person-from-name";
 import {
   deleteAssetMediaLink,
   deletePersonLink,
@@ -213,20 +213,7 @@ async function attachAsset(personHandle: string, assetId: string): Promise<void>
 }
 
 function personBody(name: string): GrampsRecord {
-  const parsed = parsePersonName(name);
-  const first =
-    parsed.given.join(" ") ||
-    parsed.alternates[0] ||
-    "";
-  const surname = parsed.maidenName || parsed.surname || "";
-  return {
-    _class: "Person",
-    primary_name: {
-      _class: "Name",
-      first_name: first,
-      surname_list: surname ? [{ _class: "Surname", surname }] : [],
-    },
-  };
+  return grampsPersonFromImmichName(name);
 }
 
 export async function createFromImmich(input: {

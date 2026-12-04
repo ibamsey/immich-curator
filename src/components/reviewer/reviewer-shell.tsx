@@ -19,7 +19,7 @@ export function ReviewerShell({ connectionOk, children }: ReviewerShellProps) {
           {connectionOk ? "Connected" : "Immich unreachable"}
         </p>
       </header>
-      <main className="min-h-0 min-w-0 flex-1 overflow-hidden">{children}</main>
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</main>
     </div>
   );
 }

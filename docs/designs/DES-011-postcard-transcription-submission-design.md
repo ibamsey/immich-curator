@@ -52,7 +52,7 @@ Submit one prepared message image per request. Group the requests into an OpenAI
 ### Prepare
 
 - Keep the Immich pair id. It is the stable id of the card.
-- Make an upright copy of the message side and crop away the blank scanner area. Keep the handwriting, the address, the stamp, and the postmark. The prompt reads all of them, including marks rotated relative to the writing.
+- Make an upright copy of the message side and crop away the blank scanner area. Keep the handwriting, any printed caption, the address, the stamp, and the postmark. The prompt reads all of them, including marks rotated relative to the writing.
 - Store the prepared image privately and generate a signed HTTPS URL valid for the full 24-hour batch window plus a buffer. For a small collection with no image host, embed the image as a Base64 data URL.
 - Check the JSONL size before upload. Each batch supports up to 200 MB and 50,000 requests. Use one model per input file. [Batch API guide](https://developers.openai.com/api/docs/guides/batch)
 
@@ -66,12 +66,12 @@ Write one JSONL line per image. Include `method: "POST"`, `url: "/v1/responses"`
 | Request ID | `2026-12-01_18-42-54-r-pass1-a1` |
 | First-pass model | `gpt-6.1-terra` |
 | Image | Signed HTTPS URL for the prepared message side |
-| Output | Message, Address, Other handwriting, Postmark, Stamp, Posting date, Date basis, Review notes |
+| Output | Message, Attribution, Address, Other handwriting, Postmark, Location, Stamp, Posting date, Date basis, Review notes |
 
-Use the same prompt throughout a pass. The current prompt is `postcard-transcript/2`, verbatim, as the user message. The prepared image is the only other input. `postcard-transcript/1` did not read postmarks. A card already stored from that prompt is replaced when it is submitted again.
+Use the same prompt throughout a pass. The current prompt is `postcard-transcript/5`, verbatim, as the user message. The prepared image is the only other input. `postcard-transcript/4` did not tell the reader to use printed text on the message side that describes the place. A card already stored is not sent again for that change. A card that is submitted again is read with the current prompt, and that reading replaces the stored note.
 
 ```text
-Transcribe the handwriting on this postcard and estimate its posting date
+Transcribe the text on this postcard and estimate its posting date
 from the postal evidence.
 
 HANDWRITING AND ORIENTATION
@@ -87,6 +87,17 @@ original spelling, abbreviations, and line breaks where legible. Mark
 tentative readings as [word?], unreadable text as [illegible], and text
 lost at the image edge as [cut off]. Include handwritten dates as written.
 Flag any passage whose orientation or reading order remains unclear.
+
+THE MESSAGE SIDE
+
+This image is the back of the card, the message side. Read every passage
+on it. Handwriting and printed text both count. A card often prints a
+title or a few lines describing the place in the picture, beside the
+writing or under a heading. Read that text. Use it to complete the fields
+it supplies. Do not skip it because it is printed.
+
+Put the handwritten message in Message. Put a printed caption or place
+description there too, after the handwriting.
 
 POSTMARK, STAMP, AND POSTING DATE
 
@@ -116,12 +127,41 @@ period of sale, or typical use does not establish the latest posting date.
 Leave either date bound unknown when unsupported. Keep any handwritten
 date separate and flag conflicts between the evidence.
 
+ATTRIBUTION
+
+List the people the card is from. Use the sign-off and any names that sign
+the message. Exclude the people the card is addressed to. The address block
+is not attribution.
+
+A sign-off often names several people. Keep each name as written, including
+truncated names, initials, and pet names. Mark a tentative name as [Name?].
+Do not expand a short name into a full name. One person per line. If nobody
+signs the card, write "Not present".
+
+LOCATION
+
+Say where the card was sent from. Prefer the place on the dispatch postmark.
+Text on the message side that describes the place also completes Location:
+a printed title or caption, or the writer naming where they are, such as
+"writing from Torquay". Use that place when the dispatch postmark does not
+give one. When the postmark and the description name different places, keep
+the postmark place in Location and keep the description in the message.
+
+Do not use the address the card is sent to. Do not use a transit or arrival
+mark as the place of sending.
+
+Keep the place as written. Do not add a county or country that is not
+written. Mark a tentative place as [Place?]. If the place of sending cannot
+be read and the message side does not describe one, write "Not present".
+
 RETURN THESE SECTIONS
 
 Message
+Attribution — people the card is from, one name per line, excluding addressees
 Address
 Other handwriting
 Postmark — visible text, likely role, and partial date if readable
+Location — where the card was sent from, as written, or Not present
 Stamp — visible features, identification or candidates, and lookup source
 Posting date — exact date, range, “on or after” date, partial date, or unknown
 Date basis — evidence used, earliest and latest bounds where supported
@@ -138,7 +178,9 @@ Upload the JSONL through the Files API with `purpose: "batch"`. Use the returned
 
 When the batch reaches a terminal status, read the output and error files. Match each line by `custom_id`, because output order can differ from submission order. Validate each response. Store each attempt once, outside Gramps, so running the import again is safe.
 
-A result counts as a transcription when Message, Address, Other handwriting, Postmark, or Stamp contains text other than `Not present` or `Unreadable`. A section that is only `[illegible]` or `[cut off]`, and a failed request, do not. Posting date, Date basis, and Review notes never count on their own. Keep the successful results. Requeue expired requests and temporary failures, and generate a fresh image URL when the old one has lapsed.
+A line that is only a markdown fence, such as `` ```text ``, is dropped when the reply is split into sections. The text inside the fence is kept. The stored note does not contain the fence. Reading an older note drops the same lines, so the panel shows the text without a rewrite of every card.
+
+A result counts as a transcription when Message, Address, Other handwriting, Postmark, or Stamp contains text other than `Not present` or `Unreadable`. A section that is only `[illegible]` or `[cut off]`, and a failed request, do not. Attribution, Location, Posting date, Date basis, and Review notes never count on their own. Keep the successful results. Requeue expired requests and temporary failures, and generate a fresh image URL when the old one has lapsed.
 
 Send a card with unclear names, addresses, dates, or substantial gaps to Sol. Submit the full message side and, where it helps, a close-up. Keep both attempts. When Sol returns text, that text replaces the note. Disagreements on names, dates, and places stay flagged for review. [Batch API guide](https://developers.openai.com/api/docs/guides/batch)
 
@@ -180,7 +222,7 @@ One note. The message media and the source both hold its handle.
 | `text.string` | The transcript, as written |
 | `text.tags` | Empty |
 
-The first line states the status. The rest is the model's eight sections, unchanged, including `Not present` and `Unreadable`. Handwritten dates stay in the section where they were written. The postmark and the stamp are their own sections. Spelling is not normalised.
+The first line states the status. The rest is the model's ten sections, unchanged, including `Not present` and `Unreadable`. A note stored before Attribution or Location was added has no such heading; reading it back leaves that section `Not present`. Handwritten dates stay in the section where they were written. The postmark and the stamp are their own sections. Spelling is not normalised.
 
 ```text
 Transcript: draft (external, 2026-12-02)
@@ -188,6 +230,10 @@ Transcript: draft (external, 2026-12-02)
 Message
 Dear Lil,
 Just a line to say we got home safe ...
+
+Attribution
+Fred
+Mum
 
 Address
 14 Station Road
@@ -198,6 +244,9 @@ Not present
 
 Postmark
 TORQUAY 12 MAY
+
+Location
+Torquay
 
 Stamp
 Unreadable
@@ -239,6 +288,14 @@ This step does not create a citation or an event. A person's timeline is made of
 Look up the source by `abbrev`. When it exists, replace the note text and the media date from the latest transcription. Do not create a second media object, note, or source for the same pair id.
 
 Explore and the Reviewer read that note back by the pair id. A stored transcript puts a text icon on the tile, shows the message section while the pointer is on the writing, and lists every section in the side panel when the card is selected.
+
+Agents read the same note through the MCP tool `get_postcard_transcript`. Pass Immich asset ids of either side, or pair ids. Each card returns `transcribed` and `sections`. `transcribed` follows the import rule: readable text in the message, address, other handwriting, postmark, or stamp. The ten fields, including attribution and location, are in `sections`. Location is where the card was sent from. A card with no stored transcript has `transcribed` false and `sections` null. The Gramps note is the reading the tool returns. A completed attempt supplies the fields when that note has not been written yet.
+
+`update_postcard_transcript` is the curator save for an agent. It names the sections to replace and leaves the others. A blank section is stored as `Not present`. The status line stays as it was, and a changed posting date updates the media date by the same rule as the panel. The tool does not create a note and does not submit the card again. A pair with no stored transcript is returned unchanged, with an error.
+
+`get_postcard_location` reads only where the card was sent from. Each card returns `location` and `known`. `known` is true when a place of sending was recorded. The address the card was sent to is not this field. `update_postcard_location` replaces that place and leaves every other section as it was. A blank place is stored as `Not present`. A pair with no stored transcript is returned unchanged, with an error.
+
+Each section in that panel is read-only text, shown in full. Clicking a section opens an editor tall enough for that text. Leaving the field saves the note and returns it to text. There is no save button. A blank field is stored as `Not present`. The status line on the note stays as it was. When the posting date changes, the media date is replaced if the new value is a complete `YYYY-MM-DD`, and cleared otherwise. The tile hover uses the saved message.
 
 ## Pilot
 

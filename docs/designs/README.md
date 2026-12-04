@@ -42,5 +42,7 @@ UX, API integration, and component architecture. Written after use cases, before
 | [DES-009](./DES-009-duplicate-metadata-merge.md) | Duplicate cards: description, faces, merge before delete | Accepted |
 | [DES-010](./DES-010-postcard-pair-presentation.md) | Postcard pair: picture above writing | Draft |
 | [DES-011](./DES-011-postcard-transcription-submission-design.md) | Postcard transcription and Gramps storage | Draft |
+| [DES-012](./DES-012-person-name-convention.md) | Person name wrench | Draft |
+| [DES-013](./DES-013-person-postcard-references-tab.md) | People RHS: postcard references tab | Draft |
 
 Reviewer designs: [reviewer/](./reviewer/). Gramps integration designs: [gramps-integration/](./gramps-integration/) (`G-DES-001`, `G-DES-002`). Deduction designs (identifying people with the MCP server): [deduction/](./deduction/) (`D-DES-001`–`D-DES-010`).

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { FileText } from "lucide-react";
 import { assetThumbnailPath } from "@/lib/immich/asset-thumbnail-path";
 import {
+  TRANSCRIPT_FIELD_LABELS,
   transcriptMessageText,
   type TranscriptSections,
 } from "@/lib/postcards/sections";
@@ -15,6 +16,8 @@ const POPUP_H = 240;
 const POPUP_GAP = 8;
 const TEXT_W = 360;
 const TEXT_H = 280;
+const SECTIONS_W = 420;
+const SECTIONS_H = 560;
 
 /** Row height for a fit-width grid. Every tile uses this height. */
 export const FIT_ROW_PX = 160;
@@ -105,10 +108,13 @@ function popupOrigin(rect: DOMRect): { left: number; top: number } {
   return { left, top };
 }
 
-function TranscriptIcon() {
+function TranscriptIcon({ className }: { className?: string }) {
   return (
     <span
-      className="pointer-events-none absolute left-1.5 top-1.5 z-10 flex size-6 items-center justify-center rounded-sm border border-background bg-background/90 text-foreground shadow-md"
+      className={cn(
+        "pointer-events-none absolute top-1.5 z-10 flex size-6 items-center justify-center rounded-sm border border-background bg-background/90 text-foreground shadow-md",
+        className ?? "left-1.5",
+      )}
       title="Transcript"
     >
       <FileText className="size-3.5" aria-hidden />
@@ -179,26 +185,57 @@ export function TileImages({
   writingMate,
   fitImageWidth,
   transcript = null,
+  transcriptPopup = "message",
+  transcriptIconClassName,
   children,
 }: {
   asset: NamedThumb;
   writingMate?: NamedThumb | null;
   fitImageWidth: boolean;
-  /** Stored transcript for this postcard. The message section is the body rollover. */
+  /** Stored transcript for this postcard. */
   transcript?: TranscriptSections | null;
+  /**
+   * Hover text. `message` is the message section only. `sections` lists every
+   * stored field. Explore uses the message; the reviewer lists every field.
+   */
+  transcriptPopup?: "message" | "sections";
+  /** Extra placement for the transcript mark, e.g. clear of a selection tick. */
+  transcriptIconClassName?: string;
   children?: ReactNode;
 }) {
   const message = transcript ? transcriptMessageText(transcript) : null;
+  const sectionsPopup = transcriptPopup === "sections" && transcript != null;
   const [messagePopup, setMessagePopup] = useState<{ left: number; top: number } | null>(
     null,
   );
+  const popupRef = useRef<HTMLDivElement>(null);
+  const hideTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (hideTimer.current != null) window.clearTimeout(hideTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!messagePopup) return;
-    const hide = () => setMessagePopup(null);
+    const hide = (event: Event) => {
+      const node = popupRef.current;
+      if (node && event.target instanceof Node && node.contains(event.target)) return;
+      setMessagePopup(null);
+    };
     window.addEventListener("scroll", hide, true);
     return () => window.removeEventListener("scroll", hide, true);
   }, [messagePopup]);
+
+  const cancelHide = () => {
+    if (hideTimer.current != null) window.clearTimeout(hideTimer.current);
+    hideTimer.current = null;
+  };
+  const scheduleHide = () => {
+    cancelHide();
+    hideTimer.current = window.setTimeout(() => setMessagePopup(null), 160);
+  };
 
   const frame = cn(
     "absolute",
@@ -212,27 +249,58 @@ export function TileImages({
   );
   const onLoad = fitImageWidth ? onFitLoad : undefined;
   const showMessage = (event: { currentTarget: Element }) => {
+    cancelHide();
     const tile = event.currentTarget.closest("[role=listitem]");
-    if (tile instanceof HTMLElement) {
-      setMessagePopup(placeBeside(tile.getBoundingClientRect(), TEXT_W, TEXT_H));
-    }
+    if (!(tile instanceof HTMLElement)) return;
+    const width = sectionsPopup ? SECTIONS_W : TEXT_W;
+    const height = sectionsPopup
+      ? Math.min(SECTIONS_H, window.innerHeight - POPUP_GAP * 2)
+      : TEXT_H;
+    setMessagePopup(placeBeside(tile.getBoundingClientRect(), width, height));
   };
   const messagePopupNode =
-    message && messagePopup
+    transcript && messagePopup && (sectionsPopup || message)
       ? createPortal(
           <div
-            className="pointer-events-none fixed z-[80] overflow-hidden rounded-md border border-border bg-background p-3 shadow-xl"
+            ref={popupRef}
+            className={cn(
+              "fixed z-[80] rounded-md border border-border bg-background p-3 shadow-xl",
+              sectionsPopup
+                ? "overflow-y-auto"
+                : "pointer-events-none overflow-hidden",
+            )}
             style={{
               left: messagePopup.left,
               top: messagePopup.top,
-              width: TEXT_W,
-              height: TEXT_H,
+              width: sectionsPopup ? SECTIONS_W : TEXT_W,
+              height: sectionsPopup
+                ? Math.min(SECTIONS_H, window.innerHeight - POPUP_GAP * 2)
+                : TEXT_H,
             }}
+            onMouseEnter={sectionsPopup ? cancelHide : undefined}
+            onMouseLeave={sectionsPopup ? scheduleHide : undefined}
           >
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Message
-            </p>
-            <p className="mt-2 overflow-hidden whitespace-pre-wrap text-sm">{message}</p>
+            {sectionsPopup ? (
+              <div className="space-y-3">
+                {TRANSCRIPT_FIELD_LABELS.map((field) => (
+                  <div key={field.key}>
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      {field.label}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm">
+                      {transcript[field.key]}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Message
+                </p>
+                <p className="mt-2 overflow-hidden whitespace-pre-wrap text-sm">{message}</p>
+              </>
+            )}
           </div>,
           document.body,
         )
@@ -249,14 +317,16 @@ export function TileImages({
           className={imgClass}
           onLoad={onLoad}
         />
-        {message ? (
+        {sectionsPopup || message ? (
           <span
             className="absolute inset-0"
             onMouseEnter={showMessage}
-            onMouseLeave={() => setMessagePopup(null)}
+            onMouseLeave={sectionsPopup ? scheduleHide : () => setMessagePopup(null)}
           />
         ) : null}
-        {transcript ? <TranscriptIcon /> : null}
+        {transcript ? (
+          <TranscriptIcon className={transcriptIconClassName} />
+        ) : null}
         <PictureThumb assetId={asset.id} />
         {messagePopupNode}
       </div>
@@ -272,10 +342,14 @@ export function TileImages({
         loading="lazy"
         className={imgClass}
         onLoad={onLoad}
-        onMouseEnter={message ? showMessage : undefined}
-        onMouseLeave={message ? () => setMessagePopup(null) : undefined}
+        onMouseEnter={sectionsPopup || message ? showMessage : undefined}
+        onMouseLeave={
+          sectionsPopup ? scheduleHide : message ? () => setMessagePopup(null) : undefined
+        }
       />
-      {transcript ? <TranscriptIcon /> : null}
+      {transcript ? (
+        <TranscriptIcon className={transcriptIconClassName} />
+      ) : null}
       {children}
       {messagePopupNode}
     </div>

@@ -22,7 +22,11 @@ Persistence: `sessionStorage` key per scope (`explore:{albumId}`, `albums:{album
 
 ## API
 
-`POST /api/immich/assets/query` — body: `scope`, `query`, `page`, `size`. Response: `assets`, `total`, optional `groups`.
+`POST /api/immich/assets/query` — body: `scope`, `query`, `page`, `size`. Response: `assets`, `total`, `hasMore`, optional `groups`.
+
+## Scroll loading
+
+Explore, album, people, and Reviewer grids request `GRID_PAGE_SIZE` (100) assets at a time. A marker after the loaded tiles asks for the next page when it nears the bottom of the scrollport. Pages append in search order; a group key that continues on the next page merges into the existing section. The toolbar count stays `Showing N of total` as N grows. Reviewer uses the same album query (captured-date descending, no group) and does not load the album in the server render.
 
 ## Hybrid engine
 

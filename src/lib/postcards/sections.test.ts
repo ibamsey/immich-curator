@@ -5,6 +5,7 @@ import {
   formatTranscriptNote,
   handwrittenDateLines,
   parseSections,
+  rewriteTranscriptNote,
   transcriptMessageText,
 } from "./sections";
 
@@ -36,9 +37,11 @@ Not present`;
 
 const empty = {
   message: "Not present",
+  attribution: "Not present",
   address: "Not present",
   other: "Not present",
   postmark: "Not present",
+  location: "Not present",
   stamp: "Not present",
   postingDate: "unknown",
   dateBasis: "Not present",
@@ -72,6 +75,34 @@ describe("parseSections", () => {
   it("returns null when the reply has no section headings", () => {
     expect(parseSections("Dear Lil, just a line.")).toBeNull();
   });
+
+  it("leaves attribution empty when an older reply has no heading", () => {
+    expect(parseSections(reply)?.attribution).toBe("Not present");
+  });
+
+  it("leaves location empty when an older reply has no heading", () => {
+    expect(parseSections(reply)?.location).toBe("Not present");
+  });
+
+  it("keeps the place the card was sent from, including a tentative reading", () => {
+    const parsed = parseSections(`${reply}\n\nLocation\n[Torquay?]\n`);
+    expect(parsed?.location).toBe("[Torquay?]");
+  });
+
+  it("drops a markdown fence around a section and keeps the text", () => {
+    const parsed = parseSections(
+      "Message\nDear Lil\n\nOther handwriting\n```text\nCharleville, Queensland,\nAustralia.\n```\n",
+    );
+    expect(parsed?.other).toBe("Charleville, Queensland,\nAustralia.");
+    expect(parsed?.message).toBe("Dear Lil");
+  });
+
+  it("keeps a sign-off list, including a truncated name", () => {
+    const parsed = parseSections(
+      `${reply}\n\nAttribution\nFred\n[Mum?]\nJ.\n`,
+    );
+    expect(parsed?.attribution).toBe("Fred\n[Mum?]\nJ.");
+  });
 });
 
 describe("transcriptMessageText", () => {
@@ -97,6 +128,14 @@ describe("countsAsTranscription", () => {
     expect(countsAsTranscription({ ...empty, postmark: "TORQUAY" })).toBe(true);
     expect(countsAsTranscription({ ...empty, stamp: "1d red" })).toBe(true);
   });
+
+  it("does not count an attribution list on its own", () => {
+    expect(countsAsTranscription({ ...empty, attribution: "Fred\nMum" })).toBe(false);
+  });
+
+  it("does not count a sending place on its own", () => {
+    expect(countsAsTranscription({ ...empty, location: "Torquay" })).toBe(false);
+  });
 });
 
 describe("formatTranscriptNote", () => {
@@ -109,6 +148,24 @@ describe("formatTranscriptNote", () => {
     );
     expect(note).toContain("Posting date\n12 May, year unknown");
     expect(note).toContain("Review notes\nNot present");
+  });
+});
+
+describe("rewriteTranscriptNote", () => {
+  it("keeps the status line and replaces the edited section", () => {
+    const sections = parseSections(reply);
+    expect(sections).not.toBeNull();
+    const existing = formatTranscriptNote(sections!, "2026-12-02");
+    const note = rewriteTranscriptNote(
+      existing,
+      { ...sections!, message: "  Dear Lil,\nHome safe.  ", address: "   " },
+      "2026-12-04",
+    );
+    expect(note.startsWith("Transcript: draft (external, 2026-12-02)\n\n")).toBe(true);
+    expect(note).toContain("Message\nDear Lil,\nHome safe.");
+    expect(note).toContain("Address\nNot present");
+    expect(note).not.toContain("Just a line.");
+    expect(parseSections(note)?.message).toBe("Dear Lil,\nHome safe.");
   });
 });
 

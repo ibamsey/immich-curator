@@ -13,7 +13,7 @@
 1. Ian opens a route with a **main section image grid** (or person-scoped grid in the RHS panel).
 2. Where enabled, a **query toolbar** appears: sort, optional group-by, filter presets, and add-filter controls.
 3. Ian changes sort (e.g. captured date, file name), adds filters (e.g. favorites, no description), or groups (e.g. by capture day on Explore).
-4. Curator calls **`POST /api/immich/assets/query`** → Immich `POST /api/search/metadata` plus client grouping/post-filters. For **person + shared albums** scope, the server also calls **`POST /api/search/statistics`** so the displayed **total** is exact (Immich search `total` alone is page-sized).
+4. Curator calls **`POST /api/immich/assets/query`** → Immich `POST /api/search/metadata` plus client grouping/post-filters. The server also calls **`POST /api/search/statistics`** so the displayed **total** is exact (Immich search `total` alone is page-sized).
 5. The grid refreshes; count shows total matches; selection/RHS panels behave as before when the selected asset remains visible.
 
 ## Alternate flows
@@ -21,7 +21,7 @@
 - **Empty result:** Inline message; Ian clears filters.
 - **Selected asset filtered out:** Selection clears.
 - **People RHS Photos:** Toolbar **hidden**; default sort only; query not persisted in session storage; `withPeople: true` on search for multi-person thumb badges.
-- **Pagination:** Large albums show total; v1 loads up to configured page size (see DES-006).
+- **Pagination:** The grid loads one page at a time and fetches the next page when the user scrolls to the end of the loaded tiles (see DES-006). The count stays `Showing N of total`.
 
 ## Postconditions
 

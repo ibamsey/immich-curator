@@ -14,8 +14,11 @@ import {
 } from "@/lib/gramps/client";
 import { planGrampsWrite, type StoredSource } from "@/lib/postcards/gramps-plan";
 import {
+  canonicalSections,
   completePostingDate,
   formatTranscriptNote,
+  parseSections,
+  rewriteTranscriptNote,
   type TranscriptSections,
 } from "@/lib/postcards/sections";
 
@@ -112,12 +115,69 @@ function firstMediaHandle(value: unknown): string | null {
   return null;
 }
 
-async function writeMediaDate(mediaHandle: string, postingDate: string): Promise<void> {
+function emptyGrampsDate(): GrampsRecord {
+  return {
+    _class: "Date",
+    calendar: 0,
+    modifier: 0,
+    quality: 0,
+    dateval: [0, 0, 0, false],
+    text: "",
+    sortval: 0,
+    newyear: 0,
+  };
+}
+
+async function writeMediaDate(
+  mediaHandle: string,
+  postingDate: string,
+  clearWhenIncomplete = false,
+): Promise<void> {
   const date = grampsDate(postingDate);
-  if (!date) return;
+  if (!date && !clearWhenIncomplete) return;
   const media = await getMediaObject(mediaHandle);
-  media.date = date;
+  media.date = date ?? emptyGrampsDate();
   await putMediaObject(mediaHandle, media);
+}
+
+export class MissingTranscriptError extends Error {
+  constructor(pairId: string) {
+    super(`No transcript is stored for ${pairId}`);
+    this.name = "MissingTranscriptError";
+  }
+}
+
+function noteString(note: GrampsRecord): string {
+  const text = note.text;
+  if (!text || typeof text !== "object") return "";
+  const value = (text as { string?: unknown }).string;
+  return typeof value === "string" ? value : "";
+}
+
+/** Replace the stored transcript for a pair. Does not create a new note. */
+export async function updatePostcardTranscript(input: {
+  pairId: string;
+  sections: TranscriptSections;
+  isoDate: string;
+}): Promise<TranscriptSections> {
+  const source = await sourceForPair(input.pairId);
+  const plan = planGrampsWrite(source);
+  if (plan.action !== "update-note") {
+    throw new MissingTranscriptError(input.pairId);
+  }
+  const stored = canonicalSections(input.sections);
+  const existing = noteString(await getNote(plan.noteHandle));
+  const previous = parseSections(existing);
+  await writeNoteText(
+    plan.noteHandle,
+    rewriteTranscriptNote(existing, stored, input.isoDate),
+  );
+  if (previous?.postingDate !== stored.postingDate) {
+    const full = await getSource(plan.sourceHandle);
+    const mediaHandle = firstMediaHandle(full.media_list);
+    if (mediaHandle) await writeMediaDate(mediaHandle, stored.postingDate, true);
+  }
+  return stored;
 }
 
 async function ensureMedia(

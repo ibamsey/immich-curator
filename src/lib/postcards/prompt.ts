@@ -1,7 +1,7 @@
-/** Prompt version postcard-transcript/2. Text is the DES-011 user message. */
-export const PROMPT_VERSION = "postcard-transcript/2";
+/** Prompt version postcard-transcript/5. Text is the DES-011 user message. */
+export const PROMPT_VERSION = "postcard-transcript/5";
 
-export const PROMPT_TEXT = `Transcribe the handwriting on this postcard and estimate its posting date
+export const PROMPT_TEXT = `Transcribe the text on this postcard and estimate its posting date
 from the postal evidence.
 
 HANDWRITING AND ORIENTATION
@@ -17,6 +17,17 @@ original spelling, abbreviations, and line breaks where legible. Mark
 tentative readings as [word?], unreadable text as [illegible], and text
 lost at the image edge as [cut off]. Include handwritten dates as written.
 Flag any passage whose orientation or reading order remains unclear.
+
+THE MESSAGE SIDE
+
+This image is the back of the card, the message side. Read every passage
+on it. Handwriting and printed text both count. A card often prints a
+title or a few lines describing the place in the picture, beside the
+writing or under a heading. Read that text. Use it to complete the fields
+it supplies. Do not skip it because it is printed.
+
+Put the handwritten message in Message. Put a printed caption or place
+description there too, after the handwriting.
 
 POSTMARK, STAMP, AND POSTING DATE
 
@@ -46,12 +57,41 @@ period of sale, or typical use does not establish the latest posting date.
 Leave either date bound unknown when unsupported. Keep any handwritten
 date separate and flag conflicts between the evidence.
 
+ATTRIBUTION
+
+List the people the card is from. Use the sign-off and any names that sign
+the message. Exclude the people the card is addressed to. The address block
+is not attribution.
+
+A sign-off often names several people. Keep each name as written, including
+truncated names, initials, and pet names. Mark a tentative name as [Name?].
+Do not expand a short name into a full name. One person per line. If nobody
+signs the card, write "Not present".
+
+LOCATION
+
+Say where the card was sent from. Prefer the place on the dispatch postmark.
+Text on the message side that describes the place also completes Location:
+a printed title or caption, or the writer naming where they are, such as
+"writing from Torquay". Use that place when the dispatch postmark does not
+give one. When the postmark and the description name different places, keep
+the postmark place in Location and keep the description in the message.
+
+Do not use the address the card is sent to. Do not use a transit or arrival
+mark as the place of sending.
+
+Keep the place as written. Do not add a county or country that is not
+written. Mark a tentative place as [Place?]. If the place of sending cannot
+be read and the message side does not describe one, write "Not present".
+
 RETURN THESE SECTIONS
 
 Message
+Attribution — people the card is from, one name per line, excluding addressees
 Address
 Other handwriting
 Postmark — visible text, likely role, and partial date if readable
+Location — where the card was sent from, as written, or Not present
 Stamp — visible features, identification or candidates, and lookup source
 Posting date — exact date, range, “on or after” date, partial date, or unknown
 Date basis — evidence used, earliest and latest bounds where supported

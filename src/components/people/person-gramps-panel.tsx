@@ -17,6 +17,7 @@ import { notifyGrampsLinksChanged } from "@/lib/gramps/link-changed";
 import { assetThumbnailPath } from "@/lib/immich/asset-thumbnail-path";
 import type { ImmichPerson } from "@/lib/immich/types";
 import { personDisplayName } from "@/lib/people/anonymous-person-label";
+import { canCreateGrampsPerson } from "@/lib/people/gramps-person-from-name";
 import { cn } from "@/lib/utils";
 
 type GrampsHit = {
@@ -340,7 +341,12 @@ export function PersonGrampsPanel({ person }: { person: ImmichPerson }) {
               type="button"
               size="xs"
               variant="outline"
-              disabled={busy || status == null}
+              disabled={busy || status == null || !canCreateGrampsPerson(person.name)}
+              title={
+                canCreateGrampsPerson(person.name)
+                  ? "Create a Gramps person from this Immich name"
+                  : "A name containing ? is not added to Gramps"
+              }
               onClick={() => void createInGramps()}
             >
               <UserPlus aria-hidden />

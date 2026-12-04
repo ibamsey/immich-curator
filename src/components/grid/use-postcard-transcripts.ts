@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { parsePostcardFileName } from "@/lib/assets/postcard-pair";
 import type { TranscriptSections } from "@/lib/postcards/sections";
 
@@ -8,7 +8,10 @@ import type { TranscriptSections } from "@/lib/postcards/sections";
 export function usePostcardTranscripts(
   fileNames: readonly string[],
   refreshKey = 0,
-): Record<string, TranscriptSections> {
+): {
+  transcripts: Record<string, TranscriptSections>;
+  replaceTranscript: (pairId: string, sections: TranscriptSections) => void;
+} {
   const pairKey = useMemo(() => {
     const ids = new Set<string>();
     for (const name of fileNames) {
@@ -41,5 +44,12 @@ export function usePostcardTranscripts(
     };
   }, [pairKey, refreshKey]);
 
-  return transcripts;
+  const replaceTranscript = useCallback(
+    (pairId: string, sections: TranscriptSections) => {
+      setTranscripts((current) => ({ ...current, [pairId]: sections }));
+    },
+    [],
+  );
+
+  return { transcripts, replaceTranscript };
 }

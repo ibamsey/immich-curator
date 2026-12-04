@@ -9,7 +9,7 @@ import {
   fetchMergeSuggestionIfNeeded,
   type PersonMergeSuggestionRequest,
 } from "@/lib/people/person-name-merge-check";
-import { normalizePersonName } from "@/lib/people/person-name-format";
+import { classifyPersonNameCompliance } from "@/lib/people/person-name-compliance";
 
 const NAME_COMMIT_MS = 700;
 
@@ -157,14 +157,26 @@ export function DetectionNameField({
           <button
             type="button"
             onClick={() => {
-              const normalized = normalizePersonName(name);
-              setName(normalized);
-              void commit(normalized);
+              const result = classifyPersonNameCompliance(name);
+              if (result.class === "decide") {
+                setError(
+                  result.message ?? "This name does not match the catalogue form.",
+                );
+                return;
+              }
+              if (result.class === "compliant") {
+                setError(null);
+                return;
+              }
+              const canonical = result.conventional ?? name;
+              setName(canonical);
+              setError(null);
+              void commit(canonical);
             }}
             disabled={mergeLoading}
             className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            title="Trim and capitalize name"
-            aria-label="Normalize name formatting"
+            title="Check and format name"
+            aria-label="Check and format name"
           >
             <Wrench className="size-4" />
           </button>

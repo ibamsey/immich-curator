@@ -36,7 +36,7 @@ As **Ian**, I want to create a new Gramps person from the Immich person who was 
 ## Acceptance criteria
 
 - [ ] Curator shows whether each Immich person is linked to Gramps.
-- [ ] From an unlinked Immich person, Ian can create a Gramps person; the two stay linked by system ids.
+- [ ] From an unlinked Immich person, Ian can create a Gramps person; the two stay linked by system ids. On the people grid the action is the Gramps tree with a plus. `(aka …)` becomes the nickname, `(nee …)` is a woman with that birth surname and the other surname as a married name, and a name containing `?` is not added.
 - [ ] From an unlinked Immich person, Ian can link to an existing Gramps person. Neither person record is created again.
 - [ ] When an unknown face matches one unlinked Immich person and one unlinked Gramps person of the same name, choosing that combined row assigns the face, creates the link, and attaches the photo. No new person is created.
 - [ ] Ian can upload a letter into Gramps, set its date from the letter, create a Place from the address, and link the letter media to that place. The letter is not copied into Immich.

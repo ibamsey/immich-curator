@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AssetActivityComments } from "@/components/explore/asset-activity-comments";
 import { AssetPreviewWithFaces } from "@/components/explore/asset-preview-with-faces";
+import { originalDownloadPath } from "@/lib/immich/asset-original-path";
 import { assetThumbnailPath } from "@/lib/immich/asset-thumbnail-path";
 import type { AssetPreviewTarget } from "@/components/grid/asset-preview-modal";
 import { AssetMetadataFields } from "@/components/assets/asset-metadata-fields";
@@ -12,6 +14,7 @@ import { PostcardTranscriptFields } from "@/components/grid/postcard-transcript-
 import type { TranscriptSections } from "@/lib/postcards/sections";
 import { AssetTagEditor } from "@/components/explore/asset-tag-editor";
 import { normalizeAssetDetail } from "@/lib/assets/grid-asset";
+import { parsePostcardFileName } from "@/lib/assets/postcard-pair";
 import {
   datetimeLocalToImmichDateTimeOriginal,
   immichLocalDateTimeToDatetimeLocal,
@@ -38,6 +41,8 @@ export type AssetCurationPanelProps = {
   writingMate?: AssetPreviewTarget | null;
   /** Stored transcription for this postcard, when one has been obtained. */
   transcript?: TranscriptSections | null;
+  /** Keep the grid hover in step after a section is saved. */
+  onTranscriptSaved?: (sections: TranscriptSections) => void;
   /** Open zoom/pan full-image modal for the clicked side. Grid selects only. */
   onOpenFullPreview?: (asset: AssetPreviewTarget) => void;
 };
@@ -54,6 +59,7 @@ export function AssetCurationPanel({
   onOpenFullPreview,
   writingMate = null,
   transcript = null,
+  onTranscriptSaved,
   defaultScanDpi = 600,
 }: AssetCurationPanelProps) {
   if (loading) {
@@ -81,30 +87,45 @@ export function AssetCurationPanel({
             }}
             showFaces
             onOpenFullPreview={onOpenFullPreview}
+            download
           />
           <PostcardSidePreview
             label="Message"
             asset={writingMate}
             onOpenFullPreview={onOpenFullPreview}
+            download
           />
         </div>
       ) : (
-        <AssetPreviewWithFaces
-          assetId={assetId}
-          alt={asset.originalFileName}
-          onOpenFullPreview={
-            onOpenFullPreview
-              ? () =>
-                  onOpenFullPreview({
-                    id: assetId,
-                    originalFileName: asset.originalFileName,
-                    type: asset.type,
-                  })
-              : undefined
-          }
-        />
+        <div className="relative">
+          <AssetPreviewWithFaces
+            assetId={assetId}
+            alt={asset.originalFileName}
+            onOpenFullPreview={
+              onOpenFullPreview
+                ? () =>
+                    onOpenFullPreview({
+                      id: assetId,
+                      originalFileName: asset.originalFileName,
+                      type: asset.type,
+                    })
+                : undefined
+            }
+          />
+          <DownloadOriginalButton
+            assetId={assetId}
+            fileName={asset.originalFileName}
+          />
+        </div>
       )}
-      {transcript ? <PostcardTranscriptFields sections={transcript} /> : null}
+      {transcript ? (
+        <PostcardTranscriptFields
+          key={parsePostcardFileName(asset.originalFileName)?.stamp ?? asset.id}
+          pairId={parsePostcardFileName(asset.originalFileName)?.stamp ?? ""}
+          sections={transcript}
+          onSaved={onTranscriptSaved}
+        />
+      ) : null}
       <AssetTagEditor
         key={`tags-${asset.id}`}
         assetId={assetId}
@@ -151,11 +172,13 @@ function PostcardSidePreview({
   label,
   asset,
   showFaces = false,
+  download = false,
   onOpenFullPreview,
 }: {
   label: string;
   asset: AssetPreviewTarget;
   showFaces?: boolean;
+  download?: boolean;
   onOpenFullPreview?: (asset: AssetPreviewTarget) => void;
 }) {
   const open = onOpenFullPreview
@@ -166,29 +189,72 @@ function PostcardSidePreview({
       <figcaption className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </figcaption>
-      {showFaces ? (
-        <AssetPreviewWithFaces
-          assetId={asset.id}
-          alt={asset.originalFileName}
-          onOpenFullPreview={open}
-        />
-      ) : (
-        <button
-          type="button"
-          className="block w-full overflow-hidden rounded-md bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          onClick={open}
-          disabled={!open}
-          aria-label={`Open full image preview of ${label}`}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={assetThumbnailPath(asset.id, "preview")}
+      <div className="relative">
+        {showFaces ? (
+          <AssetPreviewWithFaces
+            assetId={asset.id}
             alt={asset.originalFileName}
-            className="max-h-64 w-full object-contain"
+            onOpenFullPreview={open}
           />
-        </button>
-      )}
+        ) : (
+          <button
+            type="button"
+            className="block w-full overflow-hidden rounded-md bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={open}
+            disabled={!open}
+            aria-label={`Open full image preview of ${label}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={assetThumbnailPath(asset.id, "preview")}
+              alt={asset.originalFileName}
+              className="max-h-64 w-full object-contain"
+            />
+          </button>
+        )}
+        {download ? (
+          <DownloadOriginalButton
+            assetId={asset.id}
+            fileName={asset.originalFileName}
+          />
+        ) : null}
+      </div>
     </figure>
+  );
+}
+
+function downloadOriginal(assetId: string, fileName: string) {
+  const link = document.createElement("a");
+  link.href = originalDownloadPath(assetId, fileName);
+  link.download = fileName || "download";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function DownloadOriginalButton({
+  assetId,
+  fileName,
+}: {
+  assetId: string;
+  fileName: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="icon-xs"
+      className="absolute top-1.5 right-1.5 z-20 bg-background/85 shadow-sm"
+      aria-label={`Download ${fileName}`}
+      title="Download original"
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        downloadOriginal(assetId, fileName);
+      }}
+    >
+      <Download className="size-3.5" />
+    </Button>
   );
 }
 

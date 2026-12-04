@@ -3,34 +3,49 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { GridLoadSentinel } from "@/components/grid/grid-load-sentinel";
 import {
   FIT_ROW_PX,
   TileImages,
   fitTileWidthPx,
 } from "@/components/grid/tile-images";
+import { useAssetGridQuery } from "@/components/grid/use-asset-grid-query";
 import { usePostcardTranscripts } from "@/components/grid/use-postcard-transcripts";
 import { collapsePostcardPairs, parsePostcardFileName } from "@/lib/assets/postcard-pair";
-import type { ImmichAlbum, ImmichAsset } from "@/lib/immich/types";
+import type { ImmichAlbum } from "@/lib/immich/types";
+
+const EMPTY_ALBUM_SCOPE = "00000000-0000-0000-0000-000000000000";
 
 type ReviewerAlbumGridProps = {
   albums: ImmichAlbum[];
   album: ImmichAlbum | null;
-  assets: ImmichAsset[];
 };
 
 export function ReviewerAlbumGrid({
   albums,
   album,
-  assets,
 }: ReviewerAlbumGridProps) {
   const router = useRouter();
+  const {
+    assets,
+    loading,
+    loadingMore,
+    hasMore,
+    error,
+    loadMoreError,
+    loadMore,
+  } = useAssetGridQuery(
+    { mode: "album", albumId: album?.id ?? EMPTY_ALBUM_SCOPE },
+    null,
+    { persistQuery: false, enabled: album != null },
+  );
   const collapse = useMemo(() => collapsePostcardPairs(assets), [assets]);
-  const transcripts = usePostcardTranscripts(
+  const { transcripts } = usePostcardTranscripts(
     assets.map((item) => item.originalFileName),
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 border-b border-border px-4 py-3">
         <label className="block text-sm text-muted-foreground">
           Album
@@ -39,6 +54,7 @@ export function ReviewerAlbumGrid({
             value={album?.id ?? ""}
             onChange={(e) => {
               const id = e.target.value;
+              if (id === (album?.id ?? "")) return;
               if (!id) {
                 router.push("/reviewer");
                 return;
@@ -60,10 +76,15 @@ export function ReviewerAlbumGrid({
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {!album ? (
           <p className="text-sm text-muted-foreground">Choose an album.</p>
-        ) : assets.length === 0 ? (
+        ) : error ? (
+          <p className="text-sm text-destructive">{error}</p>
+        ) : loading && assets.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Loading photos…</p>
+        ) : assets.length === 0 && !hasMore && !loadingMore ? (
           <p className="text-sm text-muted-foreground">This album has no photos.</p>
         ) : (
-          <ul className="flex flex-wrap items-start gap-[var(--photo-grid-gap)]">
+          <>
+            <ul className="flex flex-wrap items-start gap-[var(--photo-grid-gap)]">
             {collapse.assets.map((asset) => {
               const writingMate = collapse.matesByPictureId.get(asset.id);
               const pairId = parsePostcardFileName(asset.originalFileName)?.stamp;
@@ -86,12 +107,20 @@ export function ReviewerAlbumGrid({
                       writingMate={writingMate}
                       fitImageWidth
                       transcript={pairId ? transcripts[pairId] : null}
+                      transcriptPopup="sections"
                     />
                   </Link>
                 </li>
               );
             })}
-          </ul>
+            </ul>
+            <GridLoadSentinel
+              hasMore={hasMore}
+              loadingMore={loadingMore}
+              error={loadMoreError}
+              onLoadMore={loadMore}
+            />
+          </>
         )}
       </div>
     </div>

@@ -99,13 +99,19 @@ Rules of evidence
 Names
 Names in Immich were typed from memory or from handwriting. Treat every
 name as a clue to who is meant, not as the person's recorded name.
-- The convention, loosely kept:
-    ???          an unknown given name or surname (Frank ???)
-    (nee Smith)  maiden name; the surname before it is the married name
-    (aka Jim)    a nickname, or what the person was known as
-    other brackets, and question marks: doubt about the reading
-    ? in place of a letter: that letter could not be read (?oralie)
-    ? after a name: the name itself is in doubt
+- The catalogue form (D-DES-009). Read parts, not the raw string:
+    given name       the first personal name
+    middle name      a later personal name, or initials such as A. B.
+    surname          the family name in use on this record
+    ???              the one unknown slot: ??? Bamsey, John ??? Bamsey, or Edie ???
+    (nee Smith)      birth surname. The surname before it is the surname in use.
+    (formerly Jones) a previous married surname
+    (aka Jim)        a nickname, or another name they went by. Not a description.
+    Mrs. Fraser      a title plus a surname. The given name is unknown.
+    ? after a name   the identification is in doubt
+    ? inside a word  that letter could not be read (?oralie)
+- A bracket with no nee, formerly, or aka is not a stored form. (Bill) after William is a nickname. Any other bare bracket waits for the curator.
+- Square brackets are for transcripts, not for a person name.
 - Names are often short forms. Ned may be Edward; Bill, William; Lil,
   Lilian; Nell, Ellen or Helen. One short form can stand for several full
   names. Try them all.
